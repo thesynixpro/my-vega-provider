@@ -1,5 +1,5 @@
 // Offline unit tests for the xnxx / xvideos / eporner / pornhub / hanime /
-// hentaiheaven / cosxplay providers.
+// hentaiheaven / cosxplay providers plus some legacy Hindi-anime contracts.
 //
 // These tests never touch the network: every request goes through a stubbed
 // `axios.get` that replays small HTML/JSON fixtures shaped like the real pages.
@@ -17,6 +17,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const cheerio = require("cheerio");
+const crypto = require("node:crypto");
 
 const rootDir = path.join(__dirname, "..");
 const distPath = (provider, module) =>
@@ -202,7 +203,7 @@ function expectedCalcHash(hex) {
 // --- dist contract --------------------------------------------------------
 
 test("dist contains the required provider modules and exports", () => {
-  for (const id of ["xnxx", "xvideos", "eporner", "pornhub", "hanime", "hentaiheaven", "cosxplay"]) {
+  for (const id of ["xnxx", "xvideos", "eporner", "pornhub", "hanime", "hentaiheaven", "cosxplay", "animedubhindi", "animehindidub", "desidubanime"]) {
     for (const module of ["catalog", "posts", "meta", "stream", "settings"]) {
       assert.ok(
         fs.existsSync(distPath(id, module)),
@@ -221,15 +222,15 @@ test("dist contains the required provider modules and exports", () => {
 });
 
 test("built files carry the vega provider stamp", () => {
-  for (const id of ["xnxx", "xvideos", "eporner", "pornhub", "hanime", "hentaiheaven", "cosxplay"]) {
+  for (const id of ["xnxx", "xvideos", "eporner", "pornhub", "hanime", "hentaiheaven", "cosxplay", "animedubhindi", "animehindidub", "desidubanime"]) {
     const head = fs.readFileSync(distPath(id, "posts.js"), "utf8").split("\n", 2);
     assert.equal(head[0], `// @vega-provider ${id}`);
-    assert.equal(head[1], "// @vega-version 1.0.0");
+    assert.match(head[1], /^\/\/ @vega-version \d+\.\d+\.\d+$/);
   }
 });
 
 test("settings schemas expose the documented keys", async () => {
-  for (const id of ["xnxx", "xvideos", "eporner", "pornhub", "hanime", "hentaiheaven", "cosxplay"]) {
+  for (const id of ["xnxx", "xvideos", "eporner", "pornhub", "hanime", "hentaiheaven", "cosxplay", "animedubhindi", "animehindidub", "desidubanime"]) {
     const schema = await loadDist(id, "settings").getSettingsSchema({
       providerContext: {},
     });
@@ -641,6 +642,19 @@ const PH_DETAIL_HTML =
 
 const PLAIN_HTML = "<html><head><title>Empty</title></head><body>" + "y".repeat(80) + "</body></html>";
 
+// An age-gate / interstitial / region-block shape: no og:title, no JSON-LD and no
+// <title>, which used to make getMeta throw instead of falling back.
+const PH_NO_TITLE_HTML =
+  "<html><head></head><body>" + "Sign in to confirm your age. ".repeat(4) + "</body></html>";
+
+// The /embed/<viewkey> page carries the player's signed `mediaDefinitions` list.
+const PH_EMBED_HTML =
+  "<html><head><title>Embed</title></head><body>" +
+  '<script type="text/javascript">var flashvars = {"mediaDefinitions":[' +
+  '{"format":"mp4","videoUrl":"https://ev-h.phncdn.com/videos/a/240P_1000K.mp4","height":240},' +
+  '{"format":"hls","videoUrl":"https://ev-h.phncdn.com/videos/a/master.m3u8","height":720}' +
+  "]};</script></body></html>";
+
 test("pornhub builds webmasters listing and search URLs", async () => {
   const { getPosts, getSearchPosts } = loadDist("pornhub", "posts");
 
@@ -721,6 +735,25 @@ test("pornhub resolves signed MP4 candidates and appends the embed", async () =>
   assert.equal(embed.link, "https://www.pornhub.com/embed/69bfe19ed2e60");
 });
 
+test("pornhub merges the embed page mediaDefinitions", async () => {
+  const { getStream } = loadDist("pornhub", "stream");
+  const ctx = makeContext((url) =>
+    url.indexOf("/embed/") !== -1 ? PH_EMBED_HTML : PH_DETAIL_HTML,
+  );
+  const streams = await getStream({
+    link: PH_PAGE_URL,
+    type: "movie",
+    signal: undefined,
+    providerContext: ctx.providerContext,
+  });
+
+  const hls = streams.find((stream) => stream.type === "m3u8");
+  assert.ok(hls, "expected an HLS entry from the embed mediaDefinitions");
+  assert.equal(hls.link, "https://ev-h.phncdn.com/videos/a/master.m3u8");
+  assert.equal(hls.quality, "720");
+  assert.equal(hls.server, "Pornhub-HLS");
+});
+
 test("pornhub falls back to a webview entry when no source resolves", async () => {
   const { getStream } = loadDist("pornhub", "stream");
   const ctx = makeContext(() => PLAIN_HTML);
@@ -745,6 +778,16 @@ test("pornhub meta reads open graph tags, duration and cast", async () => {
   assert.match(info.synopsis, /Duration: 12m 44s/);
   assert.equal(info.type, "movie");
   assert.ok(info.cast.includes("Test Model"));
+  assert.equal(info.linkList[0].directLinks[0].link, PH_PAGE_URL);
+});
+
+test("pornhub meta falls back instead of throwing when no title is present", async () => {
+  const { getMeta } = loadDist("pornhub", "meta");
+  const ctx = makeContext(() => PH_NO_TITLE_HTML);
+  const info = await getMeta({ link: PH_PAGE_URL, providerContext: ctx.providerContext });
+
+  assert.equal(info.title, "Pornhub video 69bfe19ed2e60");
+  assert.equal(info.type, "movie");
   assert.equal(info.linkList[0].directLinks[0].link, PH_PAGE_URL);
 });
 
@@ -853,7 +896,7 @@ test("hanime meta detects the franchise episode list", async () => {
   assert.equal(info.linkList[0].directLinks[0].title, "Episode 1");
 });
 
-test("hanime stream is webview-only (no direct URL is fabricated)", async () => {
+test("hanime stream falls back to a webview entry when the handshake fails", async () => {
   const { getStream } = loadDist("hanime", "stream");
   const ctx = makeContext(() => HANIME_DETAIL_HTML);
   const streams = await getStream({
@@ -866,6 +909,61 @@ test("hanime stream is webview-only (no direct URL is fabricated)", async () => 
   assert.equal(streams.length, 1);
   assert.equal(streams[0].type, "webview");
   assert.equal(streams[0].link, HANIME_PAGE_URL);
+});
+
+// Reference implementation of the site's sealed envelope
+// (base64url(JSON{v,alg,iv,tag,data})) so the stubbed handshake can return a
+// token that htvOpen can decrypt: AES-256-GCM over sha256("htv-insecure-handshake-v1")
+// with AAD "htv-insecure-v1".
+function hanimeSealToken(payload) {
+  const key = crypto.createHash("sha256").update("htv-insecure-handshake-v1").digest();
+  const iv = Buffer.alloc(12, 7);
+  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+  cipher.setAAD(Buffer.from("htv-insecure-v1", "utf8"));
+  const data = Buffer.concat([
+    cipher.update(JSON.stringify(payload), "utf8"),
+    cipher.final(),
+  ]);
+  const envelope = JSON.stringify({
+    v: 1,
+    alg: "AES-256-GCM",
+    iv: iv.toString("base64url"),
+    tag: cipher.getAuthTag().toString("base64url"),
+    data: data.toString("base64url"),
+  });
+  return Buffer.from(envelope, "utf8").toString("base64url");
+}
+
+test("hanime stream resolves signed HLS renditions from the handshake", async () => {
+  const { getStream } = loadDist("hanime", "stream");
+  const ctx = makeContext((url) =>
+    url.indexOf("csrf-token") !== -1 ? { csrf_token: "csrf-test-token" } : HANIME_DETAIL_HTML,
+  );
+  const xToken = hanimeSealToken({
+    sources: [
+      { kind: "normal", src: "https://v.hanime.tv/hls/sb1/master.m3u8", label: "720p", height: 720, width: 1280 },
+      { kind: "normal", src: "https://v.hanime.tv/hls/sb1/1080.m3u8", label: "1080p", height: 1080, width: 1920 },
+    ],
+  });
+  ctx.providerContext.axios.post = async () => ({
+    status: 200,
+    data: { ok: true },
+    headers: { "x-token": xToken },
+  });
+
+  const streams = await getStream({
+    link: HANIME_PAGE_URL,
+    type: "movie",
+    signal: undefined,
+    providerContext: ctx.providerContext,
+  });
+
+  const hls = streams.filter((stream) => stream.type === "m3u8");
+  assert.equal(hls.length, 2);
+  assert.equal(hls[0].link, "https://v.hanime.tv/hls/sb1/1080.m3u8");
+  assert.equal(hls[0].quality, "1080p");
+  assert.equal(hls[0].server, "Hanime-HLS");
+  assert.ok(!streams.some((stream) => stream.type === "webview"));
 });
 
 // --- HentaiHeaven (targets hentaihaven.xxx) -------------------------------

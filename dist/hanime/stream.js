@@ -922,4 +922,3 @@ var getStream = async function ({ link, type, signal, providerContext, isDownloa
 };
 
 exports.getStream = getStream;
-
