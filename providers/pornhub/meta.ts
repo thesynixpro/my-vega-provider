@@ -13,6 +13,7 @@ import {
   parseDurationSeconds,
   parseIsoDuration,
   readNumberSetting,
+  requestHtml,
   resolveBaseUrl,
 } from "./common";
 
@@ -22,17 +23,6 @@ import {
 // title, poster and description, and a JSON-LD `VideoObject` adds the ISO-8601
 // duration and keywords. `linkList` routes the canonical page back through
 // getStream, which resolves the player.
-
-async function requestHtml(providerContext: ProviderContext, url: string, options: any = {}): Promise<string> {
-  const response = await providerContext.axios.get(url, {
-    headers: options.headers || HTML_HEADERS,
-    timeout: options.timeoutMs || DEFAULT_TIMEOUT_SECS * 1000,
-    signal: options.signal,
-  });
-  const body = typeof response.data === "string" ? response.data : String(response.data || "");
-  if (!body || body.length < 30) throw new Error("Pornhub returned an empty HTML response");
-  return body;
-}
 
 function jsonLdVideo($: any): any {
   const blocks = $('script[type="application/ld+json"]');
@@ -110,6 +100,20 @@ function cleanTitle(value: string): string {
     .trim();
 }
 
+// Pulls the viewkey out of /view_video.php?viewkey=X or /embed/X URLs.
+function extractViewKey(url: string): string {
+  const query = url.match(/[?&]viewkey=([A-Za-z0-9]+)/i);
+  if (query) return query[1];
+  const path = url.match(/\/(?:view_video\.php|embed)\/([A-Za-z0-9]+)/i);
+  return path ? path[1] : "";
+}
+
+function firstThumb(video: any): string {
+  if (!video) return "";
+  const thumb = Array.isArray(video.thumbnailUrl) ? video.thumbnailUrl[0] : video.thumbnailUrl;
+  return typeof thumb === "string" ? thumb : typeof video.image === "string" ? video.image : "";
+}
+
 export const getMeta = async function ({
   link,
   providerContext,
@@ -141,17 +145,24 @@ export const getMeta = async function ({
   const $ = cheerio.load(html);
   const video = jsonLdVideo($);
 
-  const image = absUrl(baseUrl, decodeEntities(metaContent($, "og:image")));
-  const title = cleanTitle(
-    firstNonEmpty([
-      decodeEntities(metaContent($, "og:title")),
-      video && video.name,
-      $("title").first().text(),
-    ]),
-  );
-  if (!title) {
-    throw new Error(BRAND + " getMeta could not read a title from " + pageUrl);
-  }
+  const viewkey = extractViewKey(pageUrl);
+  const fallbackTitle = viewkey ? BRAND + " video " + viewkey : BRAND + " video";
+
+  const image = firstNonEmpty([
+    absUrl(baseUrl, decodeEntities(metaContent($, "og:image"))),
+    absUrl(baseUrl, firstThumb(video)),
+  ]);
+  // Age gate / interstitial / region-block responses often lack og:title. Never
+  // throw here: fall back through JSON-LD, <title> and finally a slug title so
+  // the user can still reach the page (the player resolves the stream later).
+  const title =
+    cleanTitle(
+      firstNonEmpty([
+        decodeEntities(metaContent($, "og:title")),
+        video && video.name,
+        $("title").first().text(),
+      ]),
+    ) || fallbackTitle;
 
   const durationSeconds =
     parseIsoDuration(video && video.duration) ||

@@ -1,5 +1,5 @@
 // @vega-provider pornhub
-// @vega-version 1.0.3
+// @vega-version 1.0.4
 "use strict";
 var DEFAULT_BASE_URL = "https://www.pornhub.com";
 
@@ -269,6 +269,20 @@ function cleanTitle(value) {
     .trim();
 }
 
+// Pulls the viewkey out of /view_video.php?viewkey=X or /embed/X URLs.
+function extractViewKey(url) {
+  var query = url.match(/[?&]viewkey=([A-Za-z0-9]+)/i);
+  if (query) return query[1];
+  var path = url.match(/\/(?:view_video\.php|embed)\/([A-Za-z0-9]+)/i);
+  return path ? path[1] : "";
+}
+
+function firstThumb(video) {
+  if (!video) return "";
+  var thumb = Array.isArray(video.thumbnailUrl) ? video.thumbnailUrl[0] : video.thumbnailUrl;
+  return typeof thumb === "string" ? thumb : typeof video.image === "string" ? video.image : "";
+}
+
 var getMeta = async function ({ link, providerContext }) {
   var cheerio = providerContext.cheerio;
   var pageUrl = String(link || "").trim();
@@ -290,17 +304,24 @@ var getMeta = async function ({ link, providerContext }) {
   var $ = cheerio.load(html);
   var video = jsonLdVideo($);
 
-  var image = absUrl(baseUrl, decodeEntities(metaContent($, "og:image")));
-  var title = cleanTitle(
-    firstNonEmpty([
-      decodeEntities(metaContent($, "og:title")),
-      video && video.name,
-      $("title").first().text(),
-    ]),
-  );
-  if (!title) {
-    throw new Error(BRAND + " getMeta could not read a title from " + pageUrl);
-  }
+  var viewkey = extractViewKey(pageUrl);
+  var fallbackTitle = viewkey ? BRAND + " video " + viewkey : BRAND + " video";
+
+  var image = firstNonEmpty([
+    absUrl(baseUrl, decodeEntities(metaContent($, "og:image"))),
+    absUrl(baseUrl, firstThumb(video)),
+  ]);
+  // Age gate / interstitial / region-block responses often lack og:title. Never
+  // throw here: fall back through JSON-LD, <title> and finally a slug title so
+  // the user can still reach the page (the player resolves the stream later).
+  var title =
+    cleanTitle(
+      firstNonEmpty([
+        decodeEntities(metaContent($, "og:title")),
+        video && video.name,
+        $("title").first().text(),
+      ]),
+    ) || fallbackTitle;
 
   var durationSeconds =
     parseIsoDuration(video && video.duration) ||

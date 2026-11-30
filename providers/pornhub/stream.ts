@@ -10,17 +10,23 @@ import {
   normalizeTitle,
   readBoolSetting,
   readNumberSetting,
+  requestHtml,
   resolveBaseUrl,
 } from "./common";
 
 // Pornhub playback resolver.
 //
-// The detail page exposes a signed progressive MP4 through `og:video` (and
-// `og:video:secure_url`) plus the embed page URL in `og:video:url`; the JSON-LD
-// `VideoObject.contentUrl` mirrors the MP4. The signature (`validfrom` /
-// `validto` / `hash`) is time limited, so this function always re-fetches the
-// page instead of caching raw stream URLs. When nothing resolves, the original
-// page URL is returned as a webview fallback rather than inventing a link.
+// Two public, page-embedded sources are used:
+//  - The detail page exposes a signed progressive MP4 via `og:video`, mirrored
+//    in the JSON-LD `VideoObject.contentUrl`, plus a signed HLS master when the
+//    video is delivered adaptively.
+//  - The `/embed/<viewkey>` page embeds `flashvars.mediaDefinitions`, which is
+//    the same list the embedded player consumes: `format: "hls"` entries carry
+//    a signed master.m3u8 and `format: "mp4"` entries a `get_media` redirect.
+//
+// Every signature (`validfrom` / `validto` / `hash`) is time limited, so this
+// function always re-fetches rather than caching URLs. When nothing resolves the
+// original page is returned as a webview fallback — no link is ever invented.
 
 interface Candidate {
   link: string;
@@ -28,22 +34,18 @@ interface Candidate {
   height: number;
 }
 
-async function requestHtml(providerContext: ProviderContext, url: string, options: any = {}): Promise<string> {
-  const response = await providerContext.axios.get(url, {
-    headers: options.headers || HTML_HEADERS,
-    timeout: options.timeoutMs || DEFAULT_TIMEOUT_SECS * 1000,
-    signal: options.signal,
-  });
-  const body = typeof response.data === "string" ? response.data : String(response.data || "");
-  if (!body || body.length < 30) throw new Error("Pornhub returned an empty HTML response");
-  return body;
-}
-
 function scoreHeightFromUrl(url: string): number {
   const named = url.match(/(\d{3,4})[pP][_.-]/) || url.match(/(\d{3,4})P_/);
   if (named) return Number(named[1]);
   const bare = url.match(/(\d{3,4})p\b/);
   return bare ? Number(bare[1]) : 0;
+}
+
+function viewKeyFromUrl(url: string): string {
+  const query = url.match(/[?&]viewkey=([A-Za-z0-9]+)/i);
+  if (query) return query[1];
+  const path = url.match(/\/(?:view_video\.php|embed)\/([A-Za-z0-9]+)/i);
+  return path ? path[1] : "";
 }
 
 function collectCandidates(html: string, $: any): Candidate[] {
@@ -108,6 +110,70 @@ function embedUrl(html: string): string {
   return match ? match[0] : "";
 }
 
+// Extracts and parses the `mediaDefinitions` array from an embed flashvars blob.
+// Handles the `\/` escaping used inside the flashvars object literal.
+function parseMediaDefinitions(html: string): Candidate[] {
+  const out: Candidate[] = [];
+  const marker = html.indexOf("mediaDefinitions");
+  if (marker === -1) return out;
+  const start = html.indexOf("[", marker);
+  if (start === -1) return out;
+
+  let depth = 0;
+  let end = -1;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < html.length; i++) {
+    const ch = html.charAt(i);
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "[") depth++;
+    else if (ch === "]") {
+      depth--;
+      if (depth === 0) {
+        end = i;
+        break;
+      }
+    }
+  }
+  if (end === -1) return out;
+
+  let block = html.slice(start, end + 1).replace(/\\\//g, "/").replace(/\\u0026/gi, "&");
+  let list: any = null;
+  try {
+    list = JSON.parse(block);
+  } catch (e) {
+    try {
+      list = JSON.parse(block.replace(/([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)\s*:/g, '$1"$2":'));
+    } catch (e2) {
+      return out;
+    }
+  }
+  if (!Array.isArray(list)) return out;
+
+  const seen: Record<string, boolean> = {};
+  for (let i = 0; i < list.length; i++) {
+    const entry = list[i];
+    if (!entry || typeof entry !== "object") continue;
+    const url = typeof entry.videoUrl === "string" ? entry.videoUrl.trim() : "";
+    if (!url || !/^https?:\/\//i.test(url) || seen[url]) continue;
+    seen[url] = true;
+    const format = typeof entry.format === "string" ? entry.format.toLowerCase() : "";
+    const height = Number(entry.height) || 0;
+    out.push({
+      link: url,
+      type: /\.m3u8/i.test(url) || format === "hls" ? "m3u8" : format === "mp4" ? "mp4" : "mp4",
+      height: height,
+    });
+  }
+  return out;
+}
+
 export const getStream = async function ({
   link,
   type,
@@ -141,9 +207,10 @@ export const getStream = async function ({
         return String(value);
       })
     : [];
+  const timeoutMs = Math.round(timeoutSecs) * 1000;
 
   const html = await requestHtml(providerContext, pageUrl, {
-    timeoutMs: Math.round(timeoutSecs) * 1000,
+    timeoutMs: timeoutMs,
     retries: Math.round(retries),
     signal,
     headers: HTML_HEADERS,
@@ -151,6 +218,27 @@ export const getStream = async function ({
 
   const $ = providerContext.cheerio.load(html);
   const candidates = collectCandidates(html, $);
+
+  // Merge the embedded player's mediaDefinitions (signed HLS master + MP4).
+  // Only a real embed URL found in the page markup is used here; a viewkey-derived
+  // URL carries no sources of its own, so it must not suppress the fallback below.
+  const viewkey = viewKeyFromUrl(pageUrl);
+  const embed = embedUrl(html) || (viewkey ? "https://www.pornhub.com/embed/" + viewkey : "");
+  if (embed) {
+    try {
+      const embedHtml = await requestHtml(providerContext, embed, {
+        timeoutMs: timeoutMs,
+        retries: Math.round(retries),
+        signal,
+        headers: Object.assign({}, HTML_HEADERS, { Referer: pageUrl }),
+      });
+      const definitions = parseMediaDefinitions(embedHtml);
+      for (let i = 0; i < definitions.length; i++) candidates.push(definitions[i]);
+    } catch (e) {
+      // Keep whatever the detail page already yielded.
+    }
+  }
+
   const streams: Stream[] = [];
   const seenLinks: Record<string, boolean> = {};
 
@@ -180,11 +268,14 @@ export const getStream = async function ({
     return bq - aq;
   });
 
-  const embed = embedUrl(html);
-  if (embed && !isDownload) {
+  // Offer the embed to the user only when the page (or embed) actually yielded
+  // playable sources; otherwise the single webview fallback below is returned so
+  // the player never receives an entry that resolves to nothing.
+  const embedStream = embedUrl(html);
+  if (embedStream && streams.length && !isDownload) {
     streams.push({
       server: BRAND + "-Embed",
-      link: embed,
+      link: embedStream,
       type: "webview",
       tag: "Embed",
     });

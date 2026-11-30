@@ -1,5 +1,5 @@
 // @vega-provider pornhub
-// @vega-version 1.0.3
+// @vega-version 1.0.4
 "use strict";
 var DEFAULT_BASE_URL = "https://www.pornhub.com";
 
@@ -144,11 +144,18 @@ function metaContent($, property) {
 
 // Pornhub playback resolver.
 //
-// The detail page exposes a signed progressive MP4 through `og:video` (and
-// `og:video:secure_url`) plus the embed page URL in `og:video:url`; the JSON-LD
-// `VideoObject.contentUrl` mirrors the MP4. The signature is time limited, so
-// this function always re-fetches the page. Helpers below are inlined from
-// providers/pornhub/common.ts at build time.
+// Two public, page-embedded sources are used:
+//  - The detail page exposes a signed progressive MP4 via `og:video`, mirrored
+//    in the JSON-LD `VideoObject.contentUrl`, plus a signed HLS master when the
+//    video is delivered adaptively.
+//  - The `/embed/<viewkey>` page embeds `flashvars.mediaDefinitions`, which is
+//    the same list the embedded player consumes: `format: "hls"` entries carry
+//    a signed master.m3u8 and `format: "mp4"` entries a `get_media` redirect.
+//
+// Every signature (`validfrom` / `validto` / `hash`) is time limited, so this
+// function always re-fetches rather than caching URLs. When nothing resolves the
+// original page is returned as a webview fallback - no link is ever invented.
+// Helpers below are inlined from providers/pornhub/common.ts at build time.
 
 function scoreHeightFromUrl(url) {
   var named = url.match(/(\d{3,4})[pP][_.-]/) || url.match(/(\d{3,4})P_/);
@@ -213,6 +220,77 @@ function embedUrl(html) {
   return match ? match[0] : "";
 }
 
+function viewKeyFromUrl(url) {
+  var query = url.match(/[?&]viewkey=([A-Za-z0-9]+)/i);
+  if (query) return query[1];
+  var path = url.match(/\/(?:view_video\.php|embed)\/([A-Za-z0-9]+)/i);
+  return path ? path[1] : "";
+}
+
+// Extracts and parses the `mediaDefinitions` array from an embed flashvars blob.
+// Handles the `\/` escaping used inside the flashvars object literal.
+function parseMediaDefinitions(html) {
+  var out = [];
+  var marker = html.indexOf("mediaDefinitions");
+  if (marker === -1) return out;
+  var start = html.indexOf("[", marker);
+  if (start === -1) return out;
+
+  var depth = 0;
+  var end = -1;
+  var inString = false;
+  var escaped = false;
+  for (var i = start; i < html.length; i++) {
+    var ch = html.charAt(i);
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "[") depth++;
+    else if (ch === "]") {
+      depth--;
+      if (depth === 0) {
+        end = i;
+        break;
+      }
+    }
+  }
+  if (end === -1) return out;
+
+  var block = html.slice(start, end + 1).replace(/\\\//g, "/").replace(/\\u0026/gi, "&");
+  var list = null;
+  try {
+    list = JSON.parse(block);
+  } catch (e) {
+    try {
+      list = JSON.parse(block.replace(/([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)\s*:/g, '$1"$2":'));
+    } catch (e2) {
+      return out;
+    }
+  }
+  if (!Array.isArray(list)) return out;
+
+  var seen = {};
+  for (var j = 0; j < list.length; j++) {
+    var entry = list[j];
+    if (!entry || typeof entry !== "object") continue;
+    var url = typeof entry.videoUrl === "string" ? entry.videoUrl.trim() : "";
+    if (!url || !/^https?:\/\//i.test(url) || seen[url]) continue;
+    seen[url] = true;
+    var format = typeof entry.format === "string" ? entry.format.toLowerCase() : "";
+    var height = Number(entry.height) || 0;
+    out.push({
+      link: url,
+      type: /\.m3u8/i.test(url) || format === "hls" ? "m3u8" : "mp4",
+      height: height,
+    });
+  }
+  return out;
+}
+
 var getStream = async function ({ link, type, signal, providerContext, isDownload }) {
   var pageUrl = String(link || "").trim();
   if (!/^https?:\/\//i.test(pageUrl)) {
@@ -240,6 +318,27 @@ var getStream = async function ({ link, type, signal, providerContext, isDownloa
 
   var $ = providerContext.cheerio.load(html);
   var candidates = collectCandidates(html, $);
+
+  // Merge the embedded player's mediaDefinitions (signed HLS master + MP4).
+  // Only a real embed URL found in the page markup is used here; a viewkey-derived
+  // URL carries no sources of its own, so it must not suppress the fallback below.
+  var viewkey = viewKeyFromUrl(pageUrl);
+  var embed = embedUrl(html) || (viewkey ? "https://www.pornhub.com/embed/" + viewkey : "");
+  if (embed) {
+    try {
+      var embedHtml = await requestHtml(providerContext, embed, {
+        timeoutMs: Math.round(timeoutSecs) * 1000,
+        retries: Math.round(retries),
+        signal: signal,
+        headers: Object.assign({}, HTML_HEADERS, { Referer: pageUrl }),
+      });
+      var definitions = parseMediaDefinitions(embedHtml);
+      for (var d = 0; d < definitions.length; d++) candidates.push(definitions[d]);
+    } catch (e) {
+      // Keep whatever the detail page already yielded.
+    }
+  }
+
   var streams = [];
   var seenLinks = {};
 
@@ -268,9 +367,9 @@ var getStream = async function ({ link, type, signal, providerContext, isDownloa
     return bq - aq;
   });
 
-  var embed = embedUrl(html);
-  if (embed && !isDownload) {
-    streams.push({ server: BRAND + "-Embed", link: embed, type: "webview", tag: "Embed" });
+  var embedStream = embedUrl(html);
+  if (embedStream && streams.length && !isDownload) {
+    streams.push({ server: BRAND + "-Embed", link: embedStream, type: "webview", tag: "Embed" });
   }
 
   if (!streams.length) {
@@ -287,5 +386,4 @@ var getStream = async function ({ link, type, signal, providerContext, isDownloa
   return streams;
 };
 
-exports.collectCandidates = collectCandidates;
 exports.getStream = getStream;
