@@ -149,13 +149,19 @@ These providers open the original source page in the app's WebView; they do not 
 
 - **Pornhub** — listing/search data comes from the webmasters JSON API (the HTML
   grid is JS-rendered) and is rate limited. The `og:video` MP4 is signed and
-  short lived, so `getStream` refetches the detail page on every call; the embed
-  page is offered as a secondary webview entry.
-- **Hanime** — playback requires a short-lived signed handshake
-  (`/api/v11/handshake`) gated behind a browser challenge, so no direct stream
-  can be resolved headlessly. `getStream` returns a single **webview** entry
-  pointing at the original page. Search results all arrive in one request (the
-  full index), then are filtered and paginated locally.
+  short lived, so `getStream` refetches the detail page on every call and also
+  merges the `/embed/<viewkey>` player's signed `mediaDefinitions` (HLS master +
+  MP4); the embed page is offered as a secondary webview entry once a source
+  resolves. `getMeta` tolerates age-gate/interstitial pages that omit `og:title`
+  by falling back through JSON-LD, `<title>` and a slug title instead of failing.
+- **Hanime** — playback resolves through the site's own signed player handshake:
+  `getStream` fetches `ct.hanime.tv/csrf-token`, seals a token and POSTs it to
+  `auth.hanime.tv/api/v11/handshake`, then returns the free signed HLS (`.m3u8`)
+  renditions. No account, CAPTCHA or DRM is bypassed (the browser runs the same
+  requests). The handshake can be blocked by Cloudflare from datacenter IPs, in
+  which case `getStream` degrades to a single **webview** entry pointing at the
+  original page. Search results all arrive in one request (the full index), then
+  are filtered and paginated locally.
 - **HentaiHeaven** — the literal `hentaiheaven.com` domain is a parked ad page
   and `hentaihaven.org` is unavailable, so the provider targets the live
   `hentaihaven.xxx`. Episode pages resolve the HLS manifest; plain series landing
