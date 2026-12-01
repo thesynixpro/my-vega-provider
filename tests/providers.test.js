@@ -625,20 +625,50 @@ const PH_JSON = {
   ],
 };
 
-const PH_DETAIL_HTML =
-  "<html><head>" +
-  '<meta property="og:title" content="Test &amp; Sample Video - Pornhub.com">' +
-  '<meta property="og:image" content="https://ei.phncdn.com/videos/1/2/3/thumb/1.jpg">' +
-  '<meta property="og:description" content="A short description.">' +
-  '<meta property="og:video" content="https://ev-h.phncdn.com/videos/1/2/3/240P_1000K_69bfe19ed2e60.mp4?a=1&amp;b=2">' +
-  '<meta property="og:video:secure_url" content="https://ev-h.phncdn.com/videos/1/2/3/240P_1000K_69bfe19ed2e60.mp4?a=1&amp;b=2">' +
-  '<meta property="og:video:url" content="https://www.pornhub.com/embed/69bfe19ed2e60">' +
-  "</head><body>" +
-  '<script type="application/ld+json">{"@type":"VideoObject","name":"Test Sample Video",' +
-  '"duration":"PT00H12M44S","keywords":"amateur, test",' +
-  '"contentUrl":"https://ev-h.phncdn.com/videos/1/2/3/720P_2000K_69bfe19ed2e60.mp4"}</script>' +
-  '<a href="/pornstar/testmodel">Test Model</a>' +
-  "</body></html>";
+// A future epoch (seconds) so the signed `validto` never expires during the test.
+const PH_FUTURE = Math.floor(Date.now() / 1000) + 3600;
+
+// The full-video renditions the player reads, keyed exactly as PornHub emits
+// them: `quality` (a number, or an array of numbers) and `format`. The last
+// entry is already expired and must be dropped.
+const PH_MEDIA_DEFINITIONS =
+  '{"mediaDefinitions":[' +
+  '{"format":"mp4","quality":"240","videoUrl":"https://ev-h.phncdn.com/videos/1/2/3/240P_1000K_69bfe19ed2e60.mp4?validfrom=100&validto=' +
+  PH_FUTURE +
+  '&hash=aaa"},' +
+  '{"format":"mp4","quality":"720","videoUrl":"https://ev-h.phncdn.com/videos/1/2/3/720P_2000K_69bfe19ed2e60.mp4?validfrom=100&validto=' +
+  PH_FUTURE +
+  '&hash=bbb"},' +
+  '{"format":"mp4","quality":"144","videoUrl":"https://ev-h.phncdn.com/videos/1/2/3/144P_200K_expired.mp4?validfrom=1&validto=100&hash=dead"},' +
+  '{"format":"hls","quality":[1080,720,480,240],"videoUrl":"https://ev-h.phncdn.com/videos/1/2/3/master.m3u8?validfrom=100&validto=' +
+  PH_FUTURE +
+  '&hash=ccc"}' +
+  "]}";
+
+// The detail page: og:video / JSON-LD carry the `_fb.mp4` Facebook share
+// preview (a silent ~9 second clip); the full renditions are in flashvars.
+function phDetailHtml(withDefinitions) {
+  return (
+    "<html><head>" +
+    '<meta property="og:title" content="Test &amp; Sample Video - Pornhub.com">' +
+    '<meta property="og:image" content="https://ei.phncdn.com/videos/1/2/3/thumb/1.jpg">' +
+    '<meta property="og:description" content="A short description.">' +
+    '<meta property="og:video" content="https://ev-h.phncdn.com/videos/1/2/3/240P_1000K_69bfe19ed2e60_fb.mp4?a=1&amp;b=2">' +
+    '<meta property="og:video:secure_url" content="https://ev-h.phncdn.com/videos/1/2/3/240P_1000K_69bfe19ed2e60_fb.mp4?a=1&amp;b=2">' +
+    '<meta property="og:video:url" content="https://www.pornhub.com/embed/69bfe19ed2e60">' +
+    "</head><body>" +
+    '<script type="application/ld+json">{"@type":"VideoObject","name":"Test Sample Video",' +
+    '"duration":"PT00H12M44S","keywords":"amateur, test",' +
+    '"contentUrl":"https://ev-h.phncdn.com/videos/1/2/3/720P_2000K_69bfe19ed2e60_fb.mp4"}</script>' +
+    (withDefinitions
+      ? '<script type="text/javascript">var flashvars_test = ' + PH_MEDIA_DEFINITIONS + ";</script>"
+      : "") +
+    '<a href="/pornstar/testmodel">Test Model</a>' +
+    "</body></html>"
+  );
+}
+
+const PH_DETAIL_HTML = phDetailHtml(true);
 
 const PLAIN_HTML = "<html><head><title>Empty</title></head><body>" + "y".repeat(80) + "</body></html>";
 
@@ -650,10 +680,34 @@ const PH_NO_TITLE_HTML =
 // The /embed/<viewkey> page carries the player's signed `mediaDefinitions` list.
 const PH_EMBED_HTML =
   "<html><head><title>Embed</title></head><body>" +
-  '<script type="text/javascript">var flashvars = {"mediaDefinitions":[' +
-  '{"format":"mp4","videoUrl":"https://ev-h.phncdn.com/videos/a/240P_1000K.mp4","height":240},' +
-  '{"format":"hls","videoUrl":"https://ev-h.phncdn.com/videos/a/master.m3u8","height":720}' +
+  '<script type="text/javascript">var flashvars_embed = ' +
+  PH_MEDIA_DEFINITIONS +
+  ";</script></body></html>";
+
+// A page whose mediaDefinitions entry is a `video/get_media` endpoint (the same
+// shape older PornHub pages expose); its JSON response holds the real files.
+const PH_GETMEDIA_DETAIL_HTML =
+  "<html><head>" +
+  '<meta property="og:title" content="Get Media Test">' +
+  '<meta property="og:video" content="https://ev-h.phncdn.com/videos/1/2/3/240P_1000K_69bfe19ed2e60_fb.mp4">' +
+  '<meta property="og:video:url" content="https://www.pornhub.com/embed/69bfe19ed2e60">' +
+  "</head><body>" +
+  '<script type="text/javascript">var flashvars_gm = {"mediaDefinitions":[' +
+  '{"format":"mp4","videoUrl":"https://ev-h.phncdn.com/video/get_media?video_id=123"}' +
   "]};</script></body></html>";
+
+const PH_GETMEDIA_JSON = [
+  {
+    format: "mp4",
+    quality: "1080",
+    videoUrl: "https://ev-h.phncdn.com/videos/9/8/7/1080P_3000K.mp4",
+  },
+  {
+    format: "hls",
+    quality: "720",
+    videoUrl: "https://ev-h.phncdn.com/videos/9/8/7/master.m3u8",
+  },
+];
 
 test("pornhub builds webmasters listing and search URLs", async () => {
   const { getPosts, getSearchPosts } = loadDist("pornhub", "posts");
@@ -717,7 +771,7 @@ test("pornhub parses the webmasters JSON listing", async () => {
   assert.equal(posts[1].tag, "1 h");
 });
 
-test("pornhub resolves signed MP4 candidates and appends the embed", async () => {
+test("pornhub ranks the player mediaDefinitions and drops the 9s preview", async () => {
   const { getStream } = loadDist("pornhub", "stream");
   const ctx = makeContext(() => PH_DETAIL_HTML);
   const streams = await getStream({
@@ -727,9 +781,16 @@ test("pornhub resolves signed MP4 candidates and appends the embed", async () =>
     providerContext: ctx.providerContext,
   });
 
-  assert.equal(streams[0].quality, "720");
-  assert.equal(streams[0].type, "mp4");
-  assert.equal(streams[1].quality, "240");
+  // Real renditions from flashvars.mediaDefinitions (new `quality` key), best first.
+  assert.equal(streams[0].quality, "1080");
+  assert.equal(streams[0].type, "m3u8");
+  assert.equal(streams[1].quality, "720");
+  assert.equal(streams[1].type, "mp4");
+  assert.equal(streams[2].quality, "240");
+  // A rendition whose signed window already closed is dropped.
+  assert.ok(!streams.some((stream) => stream.quality === "144"));
+  // The og:video / JSON-LD `_fb.mp4` (~9s) preview is never offered.
+  assert.ok(!streams.some((stream) => /_fb\.mp4/.test(stream.link)));
   const embed = streams.find((stream) => stream.type === "webview");
   assert.ok(embed, "expected an embed webview entry");
   assert.equal(embed.link, "https://www.pornhub.com/embed/69bfe19ed2e60");
@@ -749,9 +810,29 @@ test("pornhub merges the embed page mediaDefinitions", async () => {
 
   const hls = streams.find((stream) => stream.type === "m3u8");
   assert.ok(hls, "expected an HLS entry from the embed mediaDefinitions");
-  assert.equal(hls.link, "https://ev-h.phncdn.com/videos/a/master.m3u8");
-  assert.equal(hls.quality, "720");
+  assert.match(hls.link, /\/videos\/1\/2\/3\/master\.m3u8\?/);
+  assert.equal(hls.quality, "1080");
   assert.equal(hls.server, "Pornhub-HLS");
+});
+
+test("pornhub resolves video/get_media endpoints into real files", async () => {
+  const { getStream } = loadDist("pornhub", "stream");
+  const ctx = makeContext((url) =>
+    url.indexOf("get_media") !== -1 ? PH_GETMEDIA_JSON : PH_GETMEDIA_DETAIL_HTML,
+  );
+  const streams = await getStream({
+    link: PH_PAGE_URL,
+    type: "movie",
+    signal: undefined,
+    providerContext: ctx.providerContext,
+  });
+
+  assert.ok(
+    streams.some((stream) => stream.link === "https://ev-h.phncdn.com/videos/9/8/7/1080P_3000K.mp4" && stream.quality === "1080"),
+    "expected the get_media 1080p file",
+  );
+  assert.ok(streams.some((stream) => stream.type === "m3u8" && stream.quality === "720"));
+  assert.ok(!streams.some((stream) => /get_media/.test(stream.link)), "endpoint URL must not be returned");
 });
 
 test("pornhub falls back to a webview entry when no source resolves", async () => {

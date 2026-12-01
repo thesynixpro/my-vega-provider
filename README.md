@@ -148,12 +148,14 @@ These providers open the original source page in the app's WebView; they do not 
 ## Site limitations
 
 - **Pornhub** — listing/search data comes from the webmasters JSON API (the HTML
-  grid is JS-rendered) and is rate limited. The `og:video` MP4 is signed and
-  short lived, so `getStream` refetches the detail page on every call and also
-  merges the `/embed/<viewkey>` player's signed `mediaDefinitions` (HLS master +
-  MP4); the embed page is offered as a secondary webview entry once a source
-  resolves. `getMeta` tolerates age-gate/interstitial pages that omit `og:title`
-  by falling back through JSON-LD, `<title>` and a slug title instead of failing.
+  grid is JS-rendered) and is rate limited. `getStream` reads the full renditions
+  from the player's `flashvars.mediaDefinitions` (the new `quality` / `format` /
+  `videoUrl` keys) on the detail page and the `/embed/<viewkey>` page, resolving
+  any `video/get_media` endpoints into real files. The page's `og:video` is only
+  the `_fb.mp4` Facebook share preview (a silent ~9 second clip), so it is never
+  offered as a stream; expired (`validto`) links are dropped. `getMeta` tolerates
+  age-gate/interstitial pages that omit `og:title` by falling back through
+  JSON-LD, `<title>` and a slug title instead of failing.
 - **Hanime** — playback resolves through the site's own signed player handshake:
   `getStream` fetches `ct.hanime.tv/csrf-token`, seals a token and POSTs it to
   `auth.hanime.tv/api/v11/handshake`, then returns the free signed HLS (`.m3u8`)

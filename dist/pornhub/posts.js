@@ -1,5 +1,5 @@
 // @vega-provider pornhub
-// @vega-version 1.0.4
+// @vega-version 1.0.5
 "use strict";
 const DEFAULT_BASE_URL = "https://www.pornhub.com";
 const DEFAULT_TIMEOUT_SECS = 20;

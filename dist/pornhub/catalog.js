@@ -1,5 +1,5 @@
 // @vega-provider pornhub
-// @vega-version 1.0.4
+// @vega-version 1.0.5
 "use strict";
 // Pornhub catalog.
 //
