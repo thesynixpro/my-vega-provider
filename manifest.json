@@ -110,7 +110,7 @@
   {
     "display_name": "CineFreak",
     "value": "cinefreak",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "icon": "https://www.google.com/s2/favicons?domain=cinefreak.net&sz=128",
     "type": "global",
     "hasSettings": false,
@@ -119,7 +119,7 @@
   {
     "display_name": "ToonStream",
     "value": "toonstream",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "icon": "https://www.google.com/s2/favicons?domain=toonstream.us&sz=128",
     "type": "global",
     "hasSettings": false,

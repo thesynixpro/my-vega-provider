@@ -1,61 +1,25 @@
 import type { ProviderContext, Stream } from "../types";
+import {
+  safeHttpUrl,
+  getMediaType,
+  extractDirectMediaUrls,
+  readWebSession,
+  saveWebSession,
+  requestHeaders,
+  openUserPage,
+  streamsFromUrls,
+  webViewFallback,
+} from "../sitePlayback";
 
-const BASE_URL = "https://cinefreak.net";
-const DOMAIN = "cinefreak.net";
+const BASE_URL = "https://cinefreak.net/";
+const SESSION_KEY = "cinefreak.webSession";
+const ALLOWED_HOSTS = ["cinefreak.net", "cinecloud.top"];
 
-function cleanText(value: unknown): string { return String(value || "").trim(); }
-function sitePage(value: string): boolean {
+function isAllowedPage(value: string): boolean {
   try {
     const host = new URL(value).hostname.toLowerCase();
-    return host === DOMAIN || host.endsWith("." + DOMAIN);
+    return ALLOWED_HOSTS.some((allowed) => host === allowed || host.endsWith("." + allowed));
   } catch (_error) { return false; }
-}
-function mediaType(value: string): "mp4" | "m3u8" | "" {
-  try {
-    const path = decodeURIComponent(new URL(value).pathname).toLowerCase();
-    if (path.endsWith(".mp4")) return "mp4";
-    if (path.endsWith(".m3u8")) return "m3u8";
-  } catch (_error) {}
-  return "";
-}
-function safeMedia(value: unknown, base: string): string {
-  const raw = cleanText(value);
-  if (!raw || /^(javascript:|data:|mailto:|tel:)/i.test(raw)) return "";
-  try {
-    const url = new URL(raw, base);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return "";
-    return mediaType(url.toString()) ? url.toString() : "";
-  } catch (_error) { return ""; }
-}
-async function fetchHtml(url: string, context: ProviderContext, signal?: AbortSignal): Promise<string> {
-  const response = await context.axios.get(url, {
-    headers: { ...(context.commonHeaders || {}), Accept: "text/html,application/xhtml+xml,*/*;q=0.8", Referer: BASE_URL + "/" },
-    signal,
-    timeout: 15000,
-  });
-  return typeof response.data === "string" ? response.data : String(response.data || "");
-}
-function extractDirectSources(html: string, context: ProviderContext, pageUrl: string): string[] {
-  const $ = context.cheerio.load(html);
-  const urls: string[] = [];
-  const seen: Record<string, boolean> = {};
-  const add = (value: unknown) => {
-    const media = safeMedia(value, pageUrl);
-    if (media && !seen[media]) { seen[media] = true; urls.push(media); }
-  };
-  $("video[src], video source[src], source[src], meta[property='og:video'], meta[property='og:video:url'], a[href]").each((_index: number, element: any) => {
-    const node = $(element);
-    add(node.attr("src") || node.attr("content") || node.attr("href"));
-  });
-  // Literal direct file URLs only; intentionally do not inspect iframe URLs or
-  // contact third-party file hosts, ad shorteners, CAPTCHA, or protected players.
-  const scripts = $("script").toArray ? $("script").toArray() : [];
-  scripts.forEach((script: any) => {
-    const text = String($(script).html() || "").replace(/\\\//g, "/");
-    const matches = text.match(/https?:\/\/[^\s"'<>]+?\.(?:mp4|m3u8)(?:\?[^\s"'<>]*)?/gi) || [];
-    matches.forEach((match: string) => add(match.replace(/[),;]+$/, "")));
-  });
-  return urls;
 }
 
 export const getStream = async function ({ link, signal, providerContext, isDownload }: {
@@ -66,31 +30,57 @@ export const getStream = async function ({ link, signal, providerContext, isDown
   isDownload?: boolean;
 }): Promise<Stream[]> {
   if (isDownload) return [];
-  const direct = safeMedia(link, link);
-  if (direct) {
-    const type = mediaType(direct);
+  const pageUrl = safeHttpUrl(link, BASE_URL);
+  if (!pageUrl) return [];
+
+  const directType = getMediaType(pageUrl);
+  if (directType) {
     return [{
-      server: "CineFreak" + (type === "m3u8" ? " HLS" : " MP4"),
-      link: direct,
-      type,
-      tag: type === "m3u8" ? "Direct HLS stream" : "Direct MP4 stream",
+      server: "CineFreak" + (directType === "m3u8" ? " HLS" : " MP4"),
+      link: pageUrl,
+      type: directType,
+      tag: directType === "m3u8" ? "Direct HLS stream" : "Direct MP4 stream",
     }];
   }
-  if (!providerContext || !sitePage(link)) return [];
+  if (!providerContext || !isAllowedPage(pageUrl)) return [];
+
+  const session = await readWebSession(providerContext, SESSION_KEY);
+  let html = "";
   try {
-    const html = await fetchHtml(link, providerContext, signal);
-    const sources = extractDirectSources(html, providerContext, link);
-    return sources.map((source, index) => {
-      const type = mediaType(source);
-      return {
-        server: "CineFreak" + (sources.length > 1 ? ` ${index + 1}` : "") + (type === "m3u8" ? " HLS" : " MP4"),
-        link: source,
-        type,
-        tag: type === "m3u8" ? "Direct HLS stream" : "Direct MP4 stream",
-        headers: { ...(providerContext.commonHeaders || {}), Referer: link },
-      };
+    const response = await providerContext.axios.get(pageUrl, {
+      headers: requestHeaders(providerContext, BASE_URL, session),
+      signal,
+      timeout: 20000,
     });
+    html = typeof response.data === "string" ? response.data : String(response.data || "");
   } catch (_error) {
-    return [];
+    html = "";
   }
+
+  let sources = html ? extractDirectMediaUrls(html, providerContext, pageUrl) : [];
+  if (sources.length) return streamsFromUrls("CineFreak", sources, pageUrl, session);
+
+  // CineFreak's visible "Prepare Stream" control runs in page JavaScript. Let
+  // the user operate that control in Vega's WebView, then read only a direct
+  // MP4/HLS URL that appears in the resulting DOM.
+  const isCineFreakPage = new URL(pageUrl).hostname.toLowerCase().endsWith("cinefreak.net");
+  const web = await openUserPage(
+    providerContext,
+    pageUrl,
+    "CineFreak playback",
+    isCineFreakPage
+      ? "Tap the page's own Prepare Stream button and wait for its player. Vega will use a direct MP4/HLS URL only if the page exposes one."
+      : "Use the host page's own visible Play controls. Vega does not skip shorteners or access checks; it only reads a direct MP4/HLS URL after the page exposes it.",
+  );
+  if (web && web.data) {
+    await saveWebSession(providerContext, SESSION_KEY, web);
+    sources = extractDirectMediaUrls(web.data, providerContext, web.url || pageUrl);
+    if (sources.length) return streamsFromUrls("CineFreak", sources, web.url || pageUrl, { cookies: web.cookies, userAgent: web.userAgent });
+  }
+
+  return webViewFallback(
+    "CineFreak",
+    (web && web.url) || pageUrl,
+    "No direct MP4/HLS source was exposed. Continue on the source page or use a supported direct media link.",
+  );
 };

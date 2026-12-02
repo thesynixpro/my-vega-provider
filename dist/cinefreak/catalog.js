@@ -1,5 +1,5 @@
 // @vega-provider cinefreak
-// @vega-version 1.2.0
+// @vega-version 1.3.0
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.genres = exports.catalog = void 0;

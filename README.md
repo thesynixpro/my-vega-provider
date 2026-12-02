@@ -194,7 +194,7 @@ YouTube-backed providers read the public channel Atom feed and open videos in Yo
 - **CineFreak** (`cinefreak`): first-party catalogue/category/search and metadata parsing for `https://cinefreak.net/`.
 - **ToonStream** (`toonstream`): first-party catalogue/category/search, metadata, and first-party episode-page parsing for `https://toonstream.us/`.
 
-Both providers return native Vega playback only for a direct, non-DRM MP4/HLS resource explicitly exposed in the source page's video metadata or supplied as a direct media URL. They do not crawl third-party iframe/file-host pages, resolve shorteners, automate ad gates, defeat CAPTCHA/anti-bot challenges, or bypass DRM. The sites currently index third-party services; when a page exposes only an external host/shortener rather than a direct media file, Vega will show catalogue metadata but cannot start native playback from that page. Details are in `docs/cinefreak-toonstream-playback.md`.
+Both providers now parse series/episode routes and offer a user-controlled WebView fallback when a page renders its player with JavaScript. If the user operates the source page's own player and it exposes a direct, non-DRM MP4/HLS URL in the DOM or resource list, the provider can pass that URL to Vega's native player. The providers do not auto-click controls, resolve third-party shorteners, automate ad gates, defeat CAPTCHA/anti-bot challenges, crawl protected iframe players, or bypass DRM. Native playback is not guaranteed where a source only exposes MKV downloads, blob URLs, protected embeds, or a third-party host that does not disclose a direct MP4/HLS source. Details are in `docs/cinefreak-toonstream-playback.md`.
 
 ## Pornhub listing diagnostics
 
