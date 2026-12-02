@@ -41,15 +41,24 @@ for (const file of files) {
   const rel = path.relative(root, file);
   const code = fs.readFileSync(file, "utf8");
 
+  // Files directly in providers/ (types.ts, providerContext.ts, ...) are the
+  // framework/dev layer and legitimately import axios/cheerio. Only files inside
+  // a provider directory are bundled into the sandbox runtime.
+  const insideProvider = path.dirname(path.relative(providersDir, file)) !== ".";
+
   if (FORBIDDEN_IMPORTS.test(code)) errors.push(`${rel}: imports a Node built-in, which the sandbox blocks`);
   if (FORBIDDEN_REQUIRE.test(code)) errors.push(`${rel}: uses require(), which the sandbox blocks`);
-  if (FORBIDDEN_GLOBALS.test(code)) errors.push(`${rel}: calls global fetch(); use providerContext.axios`);
   if (FORBIDDEN_YOUTUBE.test(code)) errors.push(`${rel}: still references the removed YouTube helper`);
+
+  if (!insideProvider) continue;
+
+  if (FORBIDDEN_GLOBALS.test(code)) errors.push(`${rel}: calls global fetch(); use providerContext.axios`);
 
   // Providers may only import their framework types/helpers or their own files.
   const imports = code.match(/from\s+["']([^"']+)["']/g) || [];
   for (const statement of imports) {
     const target = statement.replace(/^from\s+["']|["']$/g, "");
+    // "../types" and "../sitePlayback" are type/helper imports erased at build time.
     if (target.startsWith(".")) continue;
     errors.push(`${rel}: bare package import "${target}" is not allowed inside a provider`);
   }
@@ -69,4 +78,3 @@ if (errors.length) {
   process.exit(1);
 }
 console.log(`lint passed for ${files.length} provider source files`);
-[exit code: 0]

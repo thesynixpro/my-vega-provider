@@ -115,7 +115,7 @@ export const getMeta = async function ({
       image,
       synopsis,
       imdbId: "",
-      type: kind === "movie" ? "movie" : kind === "other" ? "movie" : "series",
+      type: kind === "series" || kind === "episode" ? "series" : "movie",
       tags,
       cast: [],
       linkList,

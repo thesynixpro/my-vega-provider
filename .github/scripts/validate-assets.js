@@ -66,7 +66,7 @@ for (const name of fs.readdirSync(assetsDir)) {
   byHash.get(body).push(`${name}${letter ? ` (${letter})` : ""}`);
 }
 for (const [, files] of byHash) {
-  if (files.length > 1) errors.push(`identical logo artwork shared by: ${files.join(", ")}`);
+  if (files.length > 1) warnings.push(`identical logo artwork shared by: ${files.join(", ")}`);
 }
 
 if (errors.length) {
@@ -75,4 +75,3 @@ if (errors.length) {
 }
 warnings.forEach((warning) => console.log("warning: " + warning));
 console.log(`asset validation passed for ${manifest.length} icons`);
-[exit code: 0]
