@@ -19,10 +19,17 @@ function isAllowedPage(value: string): boolean {
   try {
     const host = new URL(value).hostname.toLowerCase();
     return ALLOWED_HOSTS.some((allowed) => host === allowed || host.endsWith("." + allowed));
-  } catch (_error) { return false; }
+  } catch (_error) {
+    return false;
+  }
 }
 
-export const getStream = async function ({ link, signal, providerContext, isDownload }: {
+export const getStream = async function ({
+  link,
+  signal,
+  providerContext,
+  isDownload,
+}: {
   link: string;
   type?: string;
   signal?: AbortSignal;
@@ -35,12 +42,14 @@ export const getStream = async function ({ link, signal, providerContext, isDown
 
   const directType = getMediaType(pageUrl);
   if (directType) {
-    return [{
-      server: "CineFreak" + (directType === "m3u8" ? " HLS" : " MP4"),
-      link: pageUrl,
-      type: directType,
-      tag: directType === "m3u8" ? "Direct HLS stream" : "Direct MP4 stream",
-    }];
+    return [
+      {
+        server: "CineFreak" + (directType === "m3u8" ? " HLS" : " MP4"),
+        link: pageUrl,
+        type: directType,
+        tag: directType === "m3u8" ? "Direct HLS stream" : "Direct MP4 stream",
+      },
+    ];
   }
   if (!providerContext || !isAllowedPage(pageUrl)) return [];
 
@@ -57,30 +66,30 @@ export const getStream = async function ({ link, signal, providerContext, isDown
     html = "";
   }
 
-  let sources = html ? extractDirectMediaUrls(html, providerContext, pageUrl) : [];
+  const sources = html ? extractDirectMediaUrls(html, providerContext, pageUrl) : [];
   if (sources.length) return streamsFromUrls("CineFreak", sources, pageUrl, session);
 
-  // CineFreak's visible "Prepare Stream" control runs in page JavaScript. Let
-  // the user operate that control in Vega's WebView, then read only a direct
-  // MP4/HLS URL that appears in the resulting DOM.
-  const isCineFreakPage = new URL(pageUrl).hostname.toLowerCase().endsWith("cinefreak.net");
+  // CineFreak's player is gated by Cloudflare Turnstile (one challenge per
+  // visitor) and a short-lived server ticket. Let the user operate the site's
+  // own player in Vega's WebView; the adapter only reads an openly exposed
+  // MP4/HLS URL and never solves or bypasses the challenge.
   const web = await openUserPage(
     providerContext,
     pageUrl,
     "CineFreak playback",
-    isCineFreakPage
-      ? "Tap the page's own Prepare Stream button and wait for its player. Vega will use a direct MP4/HLS URL only if the page exposes one."
-      : "Use the host page's own visible Play controls. Vega does not skip shorteners or access checks; it only reads a direct MP4/HLS URL after the page exposes it.",
+    "CineFreak uses a one-per-visitor Cloudflare challenge. Complete it yourself if prompted, then use the page's own player. Vega only captures an openly exposed MP4/HLS URL and never bypasses the challenge, ads, or access gates.",
   );
   if (web && web.data) {
     await saveWebSession(providerContext, SESSION_KEY, web);
-    sources = extractDirectMediaUrls(web.data, providerContext, web.url || pageUrl);
-    if (sources.length) return streamsFromUrls("CineFreak", sources, web.url || pageUrl, { cookies: web.cookies, userAgent: web.userAgent });
+    const captured = extractDirectMediaUrls(web.data, providerContext, web.url || pageUrl);
+    if (captured.length) {
+      return streamsFromUrls("CineFreak", captured, web.url || pageUrl, { cookies: web.cookies, userAgent: web.userAgent });
+    }
   }
 
   return webViewFallback(
     "CineFreak",
     (web && web.url) || pageUrl,
-    "No direct MP4/HLS source was exposed. Continue on the source page or use a supported direct media link.",
+    "No direct MP4/HLS URL was exposed. CineFreak's player is Cloudflare-gated; continue on the source page using its own player.",
   );
 };

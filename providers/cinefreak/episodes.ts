@@ -1,169 +1,124 @@
 import type { ProviderContext, EpisodeLink } from "../types";
-import {
-  cleanText,
-  safeHttpUrl,
-  readWebSession,
-  saveWebSession,
-  requestHeaders,
-  openUserPage,
-} from "../sitePlayback";
+import { cleanText, safeHttpUrl } from "../sitePlayback";
 
 const BASE_URL = "https://cinefreak.net/";
-const SESSION_KEY = "cinefreak.webSession";
-const ALLOWED_LINK_HOSTS = ["cinefreak.net", "cinecloud.top"];
+const DOMAIN = "cinefreak.net";
 
-function isAllowedHost(value: string): boolean {
+/** The download table on a movie/series page links only to CineFreak itself. */
+export const DOWNLOAD_LIST_SELECTOR = ".movie-download-list a[href], .download-list a[href], .downloads a[href], a.download-link";
+
+function isSiteUrl(value: string): boolean {
   try {
     const host = new URL(value).hostname.toLowerCase();
-    return ALLOWED_LINK_HOSTS.some((allowed) => host === allowed || host.endsWith("." + allowed));
-  } catch (_error) { return false; }
-}
-
-function episodeNumber(value: string): number | null {
-  const match = cleanText(value).match(/\b(?:episode|ep)\s*0*(\d{1,3})\b/i);
-  return match ? Number(match[1]) : null;
-}
-
-function seasonNumber(value: string): number | null {
-  const match = cleanText(value).match(/\bseason\s*0*(\d{1,2})\b/i);
-  return match ? Number(match[1]) : null;
-}
-
-function findEpisodeContext(anchor: any): string {
-  let current = anchor;
-  for (let depth = 0; depth < 11; depth += 1) {
-    if (!current || !current.length) break;
-    const text = cleanText(current.text());
-    if (text && text.length <= 1400) {
-      const matches = text.match(/\b(?:episode|ep)\s*0*\d{1,3}\b/gi) || [];
-      const unique = Array.from(new Set(matches.map((value: string) => episodeNumber(value)).filter((n: number | null) => n !== null)));
-      if (unique.length === 1) return text;
-    }
-    current = current.parent();
+    return host === DOMAIN || host.endsWith("." + DOMAIN);
+  } catch (_error) {
+    return false;
   }
-  return "";
 }
 
-function findPreviousEpisodeContext(html: string, link: string): string {
-  const position = html.indexOf(link);
-  if (position < 0) return "";
-  // Some themes render the EP label as a sibling before the external Watch
-  // anchor, so it is not present in that anchor's parent text. Use the nearest
-  // preceding public label as a fallback for the same episode row.
-  const prefix = html.slice(Math.max(0, position - 2400), position);
-  const episodePattern = /\b(?:episode|ep)\s*0*(\d{1,3})\b/gi;
-  let episodeMatch: RegExpExecArray | null;
-  let lastEpisode: RegExpExecArray | null = null;
-  while ((episodeMatch = episodePattern.exec(prefix)) !== null) lastEpisode = episodeMatch;
-  if (!lastEpisode) return "";
-  const seasonPattern = /\bseason\s*0*(\d{1,2})\b/gi;
-  let seasonMatch: RegExpExecArray | null;
-  let lastSeason: RegExpExecArray | null = null;
-  while ((seasonMatch = seasonPattern.exec(prefix)) !== null) lastSeason = seasonMatch;
-  return `${lastSeason ? `Season ${lastSeason[1]} ` : ""}Episode ${lastEpisode[1]}`;
+export interface SeriesEpisode {
+  title: string;
+  searchTitle: string;
+  seasons: number;
+  episode: number;
 }
 
-function slugEpisodeNumber(value: string): number | null {
+/**
+ * CineFreak publishes a series' episode names as an inline `dataset` JSON blob.
+ * It deliberately contains no file codes: the server looks them up itself and
+ * gates playback behind Cloudflare Turnstile, which this adapter never bypasses.
+ * We can therefore expose the real episode titles, but never an invented URL.
+ */
+export function parseSeriesDataset(html: string): SeriesEpisode[] {
+  const match = String(html || "").match(/const\s+dataset\s*=\s*(\{[\s\S]*?\})\s*;/);
+  if (!match) return [];
+  let dataset: any;
   try {
-    const slug = new URL(value).pathname.split("/").filter(Boolean).pop() || "";
-    const match = slug.match(/(?:episode|ep)[-_ ]?0*(\d{1,3})/i) || slug.match(/(?:^|[-_])s?\d{1,2}[-_ ]?e(p)?[-_ ]?0*(\d{1,3})/i);
-    if (!match) return null;
-    return Number(match[1] || match[3]);
-  } catch (_error) { return null; }
-}
+    dataset = JSON.parse(match[1]);
+  } catch (_error) {
+    return [];
+  }
+  if (!dataset || dataset.type !== "series" || !Array.isArray(dataset.seasons)) return [];
 
-/** Parse CineFreak's episode rows and their generic Watch / quality links. */
-export function parseEpisodesFromHtml(html: string, context: ProviderContext, pageUrl: string): EpisodeLink[] {
-  const $ = context.cheerio.load(html);
-  const groups: Record<string, { title: string; watch: string; fallback: string; description: string; season: number; episode: number }> = {};
-
-  $("a[href]").each((_index: number, element: any) => {
-    const anchor = $(element);
-    const link = safeHttpUrl(anchor.attr("href"), pageUrl);
-    if (!link || !isAllowedHost(link)) return;
-
-    const host = new URL(link).hostname.toLowerCase();
-    const pathname = new URL(link).pathname.toLowerCase();
-    const anchorText = cleanText(anchor.attr("title") || anchor.text());
-    const contextText = findEpisodeContext(anchor) || findPreviousEpisodeContext(html, link) || anchorText;
-    const ep = episodeNumber(contextText) ?? slugEpisodeNumber(link);
-    if (ep === null) return;
-
-    const season = seasonNumber(contextText) ?? 0;
-    const key = `${season}-${ep}`;
-    const isCineCloud = host === "cinecloud.top" || host.endsWith(".cinecloud.top");
-    const isCineFreak = host === "cinefreak.net" || host.endsWith(".cinefreak.net");
-    const isWatch = /^(watch|play|stream|watch now)$/i.test(anchorText) || /\bwatch\b/i.test(anchorText);
-    const isQuality = /\b(360|480|720|1080|1440|2160)p\b/i.test(anchorText) && !/subtitle|esub|srt/i.test(anchorText);
-
-    // Episode rows link to CineCloud. Do not treat unrelated article/footer links
-    // as playable, and do not attempt to follow third-party shorteners.
-    if (isCineCloud && !isWatch && !isQuality) return;
-    if (isCineFreak && !/^\/episode(?:s)?\//i.test(pathname) && !/\b(watch|play)\b/i.test(anchorText)) return;
-
-    if (!groups[key]) {
-      groups[key] = {
-        title: `${season ? `Season ${season} · ` : ""}Episode ${ep}`,
-        watch: "",
-        fallback: "",
-        description: cleanText(contextText).slice(0, 240),
-        season,
-        episode: ep,
-      };
-    }
-    if (isWatch && !groups[key].watch) groups[key].watch = link;
-    if ((isQuality || isCineFreak) && !groups[key].fallback) groups[key].fallback = link;
+  const episodes: SeriesEpisode[] = [];
+  dataset.seasons.forEach((season: any, seasonIndex: number) => {
+    const name = cleanText(season.season_name || "Season " + (seasonIndex + 1));
+    const title = cleanText(season.season_title || "");
+    (Array.isArray(season.episodes) ? season.episodes : []).forEach((episode: any, episodeIndex: number) => {
+      const episodeTitle = cleanText(episode.ep_title || episode.ep_num || "Episode " + (episodeIndex + 1));
+      const meta = cleanText(episode.ep_meta || "");
+      episodes.push({
+        title: `${name} \u00b7 ${episodeTitle}`,
+        searchTitle: title + " " + episodeTitle + (meta ? " " + meta : ""),
+        seasons: seasonIndex + 1,
+        episode: episodeIndex + 1,
+      });
+    });
   });
-
-  return Object.keys(groups)
-    .sort((a, b) => groups[a].season - groups[b].season || groups[a].episode - groups[b].episode)
-    .map((key) => {
-      const entry = groups[key];
-      return { title: entry.title, link: entry.watch || entry.fallback, description: entry.description };
-    })
-    .filter((item) => !!item.link)
-    .slice(0, 300);
+  return episodes;
 }
 
-async function fetchHtml(url: string, context: ProviderContext, session: { cookies?: string; userAgent?: string }): Promise<string> {
+/** Public, non-gated download rows on a CineFreak page. */
+export function parseDownloadRows($: any, selector: string): { title: string; link: string }[] {
+  const rows: { title: string; link: string }[] = [];
+  const seen: Record<string, boolean> = {};
+  $(selector).each((_index: number, element: any) => {
+    const anchor = $(element);
+    const link = safeHttpUrl(anchor.attr("href"), BASE_URL);
+    if (!link || !isSiteUrl(link) || seen[link]) return;
+    const title = cleanText(anchor.attr("title") || anchor.text()) || "Download";
+    if (/\b(?:watch|play|stream)\b/i.test(title)) return;
+    seen[link] = true;
+    rows.push({ title, link });
+  });
+  return rows.slice(0, 40);
+}
+
+async function fetchHtml(url: string, context: ProviderContext): Promise<string> {
   const response = await context.axios.get(url, {
-    headers: requestHeaders(context, BASE_URL, session),
+    headers: { ...(context.commonHeaders || {}), Accept: "text/html,*/*;q=0.8", Referer: BASE_URL },
     timeout: 20000,
   });
   return typeof response.data === "string" ? response.data : String(response.data || "");
 }
 
-export const getEpisodes = async function ({ url, providerContext }: {
+export const getEpisodes = async function ({
+  url,
+  providerContext,
+}: {
   url: string;
   providerContext: ProviderContext;
 }): Promise<EpisodeLink[]> {
   const safePage = safeHttpUrl(url, BASE_URL);
-  if (!providerContext || !safePage || !/^cinefreak\.net$/i.test(new URL(safePage).hostname)) return [];
+  if (!providerContext || !safePage || !isSiteUrl(safePage)) return [];
 
-  const session = await readWebSession(providerContext, SESSION_KEY);
   let html = "";
-  try { html = await fetchHtml(safePage, providerContext, session); } catch (_error) { html = ""; }
-
-  let episodes = html ? parseEpisodesFromHtml(html, providerContext, safePage) : [];
-  if (episodes.length) return episodes;
-
-  // The on-page Prepare Stream control and some episode panels are JavaScript
-  // rendered. Open the official page for the user, without auto-clicking it.
-  const web = await openUserPage(
-    providerContext,
-    safePage,
-    "CineFreak episodes",
-    "Wait for the episode list. If the source page offers its own Prepare Stream button, you may tap it yourself. Vega only reads visible episode links and does not bypass ads or shorteners.",
-  );
-  if (web) {
-    await saveWebSession(providerContext, SESSION_KEY, web);
-    if (web.data) episodes = parseEpisodesFromHtml(web.data, providerContext, web.url || safePage);
+  try {
+    html = await fetchHtml(safePage, providerContext);
+  } catch (_error) {
+    html = "";
   }
-  if (episodes.length) return episodes;
+  if (!html) return [];
 
-  return [{
-    title: "Open CineFreak episode list",
-    link: safePage,
-    description: "Individual episode links were not exposed in the returned page. Open the source page to view its current episode list.",
-  }];
+  const dataset = parseSeriesDataset(html);
+  if (dataset.length) {
+    return dataset.slice(0, 500).map((episode) => {
+      const target = new URL("search", safePage);
+      target.searchParams.set("q", episode.searchTitle);
+      return { title: episode.title, link: target.toString() };
+    });
+  }
+
+  const $ = providerContext.cheerio.load(html);
+  const downloads = parseDownloadRows($, DOWNLOAD_LIST_SELECTOR);
+  if (downloads.length) return downloads.map((row) => ({ title: row.title, link: row.link }));
+
+  return [
+    {
+      title: "Open CineFreak episode list",
+      link: safePage,
+      description:
+        "CineFreak gated this series behind Cloudflare Turnstile (one challenge per visitor) plus a server-issued ticket. Vega does not bypass that gate; open the source page to view the episode list yourself.",
+    },
+  ];
 };
