@@ -133,4 +133,3 @@ test("animeplanet catalog exposes more than one real listing filter", async () =
   assert.ok(catalog.length >= 2);
   assert.ok(!/open /i.test(catalog[0].title));
 });
-[exit code: 0]
