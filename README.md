@@ -189,12 +189,12 @@ do not host or redistribute any media.
 
 YouTube-backed providers read the public channel Atom feed and open videos in YouTube's official player. YouTube controls regional playback restrictions and language tracks. The channel feed exposes recent uploads; it is not a complete historical catalogue.
 
-## Additional website launchers
+## CineFreak and ToonStream providers
 
-- **CineFreak** (`cinefreak`): catalogue-site launcher for `https://cinefreak.net/`.
-- **ToonStream** (`toonstream`): catalogue-site launcher for `https://toonstream.us/home`.
+- **CineFreak** (`cinefreak`): first-party catalogue/category/search and metadata parsing for `https://cinefreak.net/`.
+- **ToonStream** (`toonstream`): first-party catalogue/category/search, metadata, and first-party episode-page parsing for `https://toonstream.us/`.
 
-Both providers' `getStream` functions now pass through a direct `.mp4` or `.m3u8` URL when one is explicitly supplied to Vega, returning `type: "mp4"` or `type: "m3u8"` for native playback. A normal webpage URL returns no native stream. The providers do not scrape catalogue pages, extract third-party file-host links, follow embedded players, or bypass access controls. A valid direct media URL must be supplied by an authorised source; this change alone does not turn either catalogue website into a native-stream provider.
+Both providers return native Vega playback only for a direct, non-DRM MP4/HLS resource explicitly exposed in the source page's video metadata or supplied as a direct media URL. They do not crawl third-party iframe/file-host pages, resolve shorteners, automate ad gates, defeat CAPTCHA/anti-bot challenges, or bypass DRM. The sites currently index third-party services; when a page exposes only an external host/shortener rather than a direct media file, Vega will show catalogue metadata but cannot start native playback from that page. Details are in `docs/cinefreak-toonstream-playback.md`.
 
 ## Pornhub listing diagnostics
 
