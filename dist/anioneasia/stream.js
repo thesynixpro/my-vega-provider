@@ -1,7 +1,9 @@
 // @vega-provider anioneasia
-// @vega-version 1.0.0
+// @vega-version 1.1.0
 "use strict";
-
-var CHANNEL_NAME = "Ani-One Asia";
-var CHANNEL_URL = "https://www.youtube.com/@AniOneAsia";
-exports.getStream = async function(args) { var link = String(args.link || ""); var m = link.match(/[?&]v=([A-Za-z0-9_-]{6,})|youtu\.be\/([A-Za-z0-9_-]{6,})/); var id = m ? (m[1] || m[2]) : ""; return [{ server: CHANNEL_NAME + " – YouTube", link: id ? "https://www.youtube.com/watch?v=" + id : CHANNEL_URL, type: "webview", tag: id ? "Official YouTube player" : "Open official channel" }]; };
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.getStream = void 0;
+const youtubeOfficial_1 = require("../youtubeOfficial");
+const config_1 = require("./config");
+const getStream = async function ({ link }) { return (0, youtubeOfficial_1.makeStream)(config_1.config, link); };
+exports.getStream = getStream;

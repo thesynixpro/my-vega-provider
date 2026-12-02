@@ -1,20 +1,12 @@
 // @vega-provider anioneindia
-// @vega-version 1.0.0
+// @vega-version 1.1.0
 "use strict";
-
-var CHANNEL_NAME = "Ani-One India";
-var CHANNEL_ID = "UC67pLBZ_z4Gd46t6mW7uHjA";
-var CHANNEL_URL = "https://www.youtube.com/@AniOneIN";
-async function readFeed(providerContext, signal) {
-  var feedUrl = "https://www.youtube.com/feeds/videos.xml?channel_id=" + encodeURIComponent(CHANNEL_ID);
-  var response = await providerContext.axios.get(feedUrl, { timeout: 20000, signal: signal, headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/atom+xml,application/xml,text/xml,*/*" } });
-  var xml = typeof response.data === "string" ? response.data : String(response.data || "");
-  if (!xml || xml.length < 40) throw new Error(CHANNEL_NAME + " returned an empty YouTube feed");
-  var $ = providerContext.cheerio.load(xml, { xmlMode: true });
-  var results = [], seen = {};
-  $("entry").each(function() { var entry = $(this); var id = String(entry.find("yt\\:videoId").first().text() || "").trim(); var title = String(entry.find("title").first().text() || "").replace(/\s+/g," ").trim(); if (!id || !title || seen[id]) return; seen[id] = true; var image = String(entry.find("media\\:thumbnail").first().attr("url") || "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg"); results.push({ title: title, link: "https://www.youtube.com/watch?v=" + id, image: image, provider: CHANNEL_NAME }); });
-  return results;
-}
-exports.getPosts = async function(args) { return readFeed(args.providerContext, args.signal); };
-exports.getSearchPosts = async function(args) { var q = String(args.searchQuery || "").toLowerCase().trim(); if (!q) return []; return (await readFeed(args.providerContext, args.signal)).filter(function(p) { return p.title.toLowerCase().includes(q); }); };
-exports.parseFeed = readFeed;
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.getSearchPosts = exports.getPosts = void 0;
+const youtubeOfficial_1 = require("../youtubeOfficial");
+const config_1 = require("./config");
+const getPosts = async function ({ signal, providerContext }) { return (0, youtubeOfficial_1.readChannelFeed)(config_1.config, providerContext, signal); };
+exports.getPosts = getPosts;
+const getSearchPosts = async function ({ searchQuery, signal, providerContext }) { const q = String(searchQuery || "").toLowerCase().trim(); if (!q)
+    return []; const posts = await (0, youtubeOfficial_1.readChannelFeed)(config_1.config, providerContext, signal); return posts.filter(p => p.title.toLowerCase().includes(q)); };
+exports.getSearchPosts = getSearchPosts;

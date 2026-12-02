@@ -6,7 +6,8 @@
     "icon": "https://www.google.com/s2/favicons?domain=xnxx.com&sz=128",
     "type": "global",
     "hasSettings": true,
-    "disabled": false
+    "disabled": true,
+    "note": "Disabled in the anime-focused provider collection."
   },
   {
     "display_name": "XVideos",
@@ -15,7 +16,8 @@
     "icon": "https://www.google.com/s2/favicons?domain=xvideos.com&sz=128",
     "type": "global",
     "hasSettings": true,
-    "disabled": false
+    "disabled": true,
+    "note": "Disabled in the anime-focused provider collection."
   },
   {
     "display_name": "Eporner",
@@ -24,7 +26,8 @@
     "icon": "https://www.google.com/s2/favicons?domain=eporner.com&sz=128",
     "type": "global",
     "hasSettings": true,
-    "disabled": false
+    "disabled": true,
+    "note": "Disabled in the anime-focused provider collection."
   },
   {
     "display_name": "Pornhub",
@@ -33,7 +36,8 @@
     "icon": "https://www.google.com/s2/favicons?domain=pornhub.com&sz=128",
     "type": "global",
     "hasSettings": true,
-    "disabled": false
+    "disabled": true,
+    "note": "Disabled in the anime-focused provider collection."
   },
   {
     "display_name": "Hanime",
@@ -42,7 +46,8 @@
     "icon": "https://www.google.com/s2/favicons?domain=hanime.tv&sz=128",
     "type": "global",
     "hasSettings": true,
-    "disabled": false
+    "disabled": true,
+    "note": "Disabled in the anime-focused provider collection."
   },
   {
     "display_name": "HentaiHeaven",
@@ -51,7 +56,8 @@
     "icon": "https://www.google.com/s2/favicons?domain=hentaiheaven.com&sz=128",
     "type": "global",
     "hasSettings": true,
-    "disabled": false
+    "disabled": true,
+    "note": "Disabled in the anime-focused provider collection."
   },
   {
     "display_name": "CosXplay",
@@ -60,12 +66,13 @@
     "icon": "https://www.google.com/s2/favicons?domain=cosxplay.com&sz=128",
     "type": "global",
     "hasSettings": true,
-    "disabled": false
+    "disabled": true,
+    "note": "Disabled in the anime-focused provider collection."
   },
   {
     "display_name": "Muse Asia",
     "value": "museasia",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "icon": "https://www.google.com/s2/favicons?domain=youtube.com&sz=128",
     "type": "global",
     "hasSettings": false,
@@ -74,7 +81,7 @@
   {
     "display_name": "Muse India",
     "value": "museindia",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "icon": "https://www.google.com/s2/favicons?domain=youtube.com&sz=128",
     "type": "global",
     "hasSettings": false,
@@ -83,7 +90,7 @@
   {
     "display_name": "Ani-One Asia",
     "value": "anioneasia",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "icon": "https://www.google.com/s2/favicons?domain=youtube.com&sz=128",
     "type": "global",
     "hasSettings": false,
@@ -92,7 +99,7 @@
   {
     "display_name": "Ani-One India",
     "value": "anioneindia",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "icon": "https://www.google.com/s2/favicons?domain=youtube.com&sz=128",
     "type": "global",
     "hasSettings": false,
@@ -105,7 +112,8 @@
     "icon": "https://www.google.com/s2/favicons?domain=crunchyroll.com&sz=128",
     "type": "global",
     "hasSettings": false,
-    "disabled": false
+    "disabled": true,
+    "note": "Disabled: current adapter does not provide a verified playable catalogue/episode stream."
   },
   {
     "display_name": "CineFreak",
@@ -114,7 +122,8 @@
     "icon": "https://www.google.com/s2/favicons?domain=cinefreak.net&sz=128",
     "type": "global",
     "hasSettings": false,
-    "disabled": false
+    "disabled": true,
+    "note": "Disabled: current adapter does not provide a verified playable catalogue/episode stream."
   },
   {
     "display_name": "ToonStream",
@@ -123,6 +132,37 @@
     "icon": "https://www.google.com/s2/favicons?domain=toonstream.us&sz=128",
     "type": "global",
     "hasSettings": false,
-    "disabled": false
+    "disabled": true,
+    "note": "Disabled: current adapter does not provide a verified playable catalogue/episode stream."
+  },
+  {
+    "display_name": "Anime! on TMS Official Channel",
+    "value": "tmsanime",
+    "version": "1.0.0",
+    "icon": "https://www.google.com/s2/favicons?domain=youtube.com&sz=128",
+    "type": "global",
+    "hasSettings": false,
+    "disabled": false,
+    "description": "Official TMS international channel. Available languages and territories vary by upload."
+  },
+  {
+    "display_name": "GUNDAM CHANNEL INTL",
+    "value": "gundaminfo",
+    "version": "1.0.0",
+    "icon": "https://www.google.com/s2/favicons?domain=youtube.com&sz=128",
+    "type": "global",
+    "hasSettings": false,
+    "disabled": false,
+    "description": "Official Gundam channel. Some uploads provide English dubs or captions; check each video."
+  },
+  {
+    "display_name": "Toei Animation Official",
+    "value": "toeianimation",
+    "version": "1.0.0",
+    "icon": "https://www.google.com/s2/favicons?domain=youtube.com&sz=128",
+    "type": "global",
+    "hasSettings": false,
+    "disabled": false,
+    "description": "Official Toei Animation channel. Uploads may be clips, trailers or selected episodes; regional availability varies."
   }
 ]
