@@ -51,4 +51,3 @@ if (distFiles.length < 4) {
 }
 
 console.log(`packaged ${zipName} (${(stat.size / 1024).toFixed(1)} KB, ${distFiles.length} dist modules)`);
-[exit code: 0]
