@@ -25,6 +25,9 @@ export const getMeta = async function ({
 }): Promise<Info> {
   const settings = await readSettings(providerContext);
   const pageUrl = absoluteUrl(link, settings.baseUrl);
+  // Anime-Planet has no playable stream, so `linkList` stays empty and the app
+  // shows no Play action. The source page is reachable through `webUrl`, which
+  // the Info screen wires to its "Web" button.
   const fallback: Info = {
     title: PROVIDER_NAME,
     image: "",
@@ -33,9 +36,7 @@ export const getMeta = async function ({
     type: "series",
     tags: ["Metadata only"],
     cast: [],
-    linkList: pageUrl
-      ? [{ title: "Anime-Planet", directLinks: [{ title: "Open Anime-Planet", link: pageUrl, type: "series" }] }]
-      : [],
+    linkList: [],
     webUrl: pageUrl || settings.baseUrl,
   };
   if (!providerContext || !pageUrl || !isAnimePlanetHost(pageUrl) || !animeSlug(pageUrl)) return fallback;
@@ -85,12 +86,9 @@ export const getMeta = async function ({
       tags: year ? tags.concat([year]) : tags,
       cast: cast,
       rating: rating,
-      linkList: [
-        {
-          title: "Anime-Planet (metadata only)",
-          directLinks: [{ title: "Open Anime-Planet page", link: pageUrl, type: "series" }],
-        },
-      ],
+      // Metadata only: no seasons/episodes and therefore no Play action. The
+      // page is opened through `webUrl` instead.
+      linkList: [],
       webUrl: pageUrl,
     };
   } catch (_error) {
