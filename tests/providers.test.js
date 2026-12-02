@@ -1308,4 +1308,3 @@ test("cosxplay meta reads the @graph VideoObject, tags and actor", async () => {
   assert.ok(info.cast.includes("Actress One"));
   assert.equal(info.linkList[0].directLinks[0].link, CX_PAGE_URL);
 });
-[exit code: 0]
