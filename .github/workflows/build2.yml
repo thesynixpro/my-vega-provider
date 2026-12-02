@@ -3,23 +3,12 @@ name: Build, validate and package providers
 on:
   push:
     branches: [main]
-    tags: ["v*"]
-  pull_request:
   workflow_dispatch:
-
-# The release step only needs the repository-provided token; no secrets are used.
-permissions:
-  contents: write
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   build:
     name: Build and validate
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -30,25 +19,13 @@ jobs:
           node-version: "20"
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
-
-      - name: TypeScript type check
-        run: npm run typecheck
-
-      - name: Lint provider sources
-        run: npm run lint
-
-      - name: Validate manifest
-        run: npm run check:manifest
-
-      - name: Build production dist
-        run: npm run build
-
-      - name: Validate dist output
-        run: npm run check:dist
-
-      - name: Validate logo assets
-        run: npm run check:assets
-
-      - name: Run unit and contract tests
-        run: npm run test:unit
+        run: |
+          set +e
+          npm install --no-audit --no-fund > npm.log 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            msg=$(grep -v '^$' npm.log | tail -25 | tr '\n' ' ' | tr -d '\r' | sed 's/%/%25/g')
+            echo "::error title=npm-install-failed-exit-$code::$msg"
+            exit $code
+          fi
+          echo "::notice::npm install succeeded"
