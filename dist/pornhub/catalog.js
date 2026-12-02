@@ -1,26 +1,3 @@
 // @vega-provider pornhub
 // @vega-version 1.0.5
-"use strict";
-// Pornhub catalog.
-//
-// Pornhub renders its video grid client-side, so listings come from the public
-// webmasters JSON API. Filter values are "ordering:<x>" / "category:<slug>"
-// pairs; posts.ts turns them into the matching query parameters.
-var catalog = [
-  { title: "Most Viewed", filter: "ordering:mostviewed" },
-  { title: "Newest", filter: "ordering:newest" },
-  { title: "Top Rated", filter: "ordering:rating" },
-];
-
-var genres = [
-  { title: "Amateur", filter: "category:amateur" },
-  { title: "Anal", filter: "category:anal" },
-  { title: "Big Tits", filter: "category:big-tits" },
-  { title: "Teen (18+)", filter: "category:teen" },
-  { title: "MILF", filter: "category:milf" },
-  { title: "Japanese", filter: "category:japanese" },
-  { title: "Lesbian", filter: "category:lesbian" },
-  { title: "Ebony", filter: "category:ebony" },
-];
-exports.catalog = catalog;
-exports.genres = genres;
+"use strict";var __defProp=Object.defineProperty,__getOwnPropDesc=Object.getOwnPropertyDescriptor,__getOwnPropNames=Object.getOwnPropertyNames,__hasOwnProp=Object.prototype.hasOwnProperty,__export=(target,all)=>{for(var name in all)__defProp(target,name,{get:all[name],enumerable:!0})},__copyProps=(to,from,except,desc)=>{if(from&&"object"==typeof from||"function"==typeof from)for(let key of __getOwnPropNames(from))__hasOwnProp.call(to,key)||key===except||__defProp(to,key,{get:()=>from[key],enumerable:!(desc=__getOwnPropDesc(from,key))||desc.enumerable});return to},__toCommonJS=mod=>__copyProps(__defProp({},"__esModule",{value:!0}),mod),catalog_exports={};__export(catalog_exports,{catalog:()=>catalog,genres:()=>genres});var catalog=[{title:"Most Viewed",filter:"ordering:mostviewed"},{title:"Newest",filter:"ordering:newest"},{title:"Top Rated",filter:"ordering:rating"}],genres=[{title:"Amateur",filter:"category:amateur"},{title:"Anal",filter:"category:anal"},{title:"Big Tits",filter:"category:big-tits"},{title:"Teen (18+)",filter:"category:teen"},{title:"MILF",filter:"category:milf"},{title:"Japanese",filter:"category:japanese"},{title:"Lesbian",filter:"category:lesbian"},{title:"Ebony",filter:"category:ebony"}];exports.catalog=catalog,exports.genres=genres;

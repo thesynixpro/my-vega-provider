@@ -1,22 +1,3 @@
 // @vega-provider toonstream
-// @vega-version 1.3.0
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.genres = exports.catalog = void 0;
-exports.catalog = [
-    { title: "Latest Episodes", filter: "/home" },
-    { title: "Anime", filter: "/category/anime/" },
-    { title: "Animation & Cartoons", filter: "/category/cartoon/" },
-    { title: "Movies", filter: "/category/movies/" },
-    { title: "Networks", filter: "/category/networks/" },
-];
-exports.genres = [
-    { title: "Action", filter: "/category/action/" },
-    { title: "Adventure", filter: "/category/adventure/" },
-    { title: "Comedy", filter: "/category/comedy/" },
-    { title: "Drama", filter: "/category/drama/" },
-    { title: "Fantasy", filter: "/category/fantasy/" },
-    { title: "Kids", filter: "/category/kids/" },
-    { title: "Hindi", filter: "/category/hindi/" },
-    { title: "Bengali", filter: "/category/bengali/" },
-];
+// @vega-version 1.4.0
+"use strict";var __defProp=Object.defineProperty,__getOwnPropDesc=Object.getOwnPropertyDescriptor,__getOwnPropNames=Object.getOwnPropertyNames,__hasOwnProp=Object.prototype.hasOwnProperty,__export=(target,all)=>{for(var name in all)__defProp(target,name,{get:all[name],enumerable:!0})},__copyProps=(to,from,except,desc)=>{if(from&&"object"==typeof from||"function"==typeof from)for(let key of __getOwnPropNames(from))__hasOwnProp.call(to,key)||key===except||__defProp(to,key,{get:()=>from[key],enumerable:!(desc=__getOwnPropDesc(from,key))||desc.enumerable});return to},__toCommonJS=mod=>__copyProps(__defProp({},"__esModule",{value:!0}),mod),catalog_exports={};__export(catalog_exports,{catalog:()=>catalog,genres:()=>genres});var catalog=[{title:"Latest Episodes",filter:"/home"},{title:"Anime",filter:"/category/anime/"},{title:"Animation & Cartoons",filter:"/category/cartoon/"},{title:"Hindi",filter:"/category/hindi/"},{title:"Tamil",filter:"/category/tamil/"},{title:"Telugu",filter:"/category/telugu/"}],genres=[{title:"Anime",filter:"/category/anime/"},{title:"Cartoon",filter:"/category/cartoon/"},{title:"Hindi",filter:"/category/hindi/"},{title:"Tamil",filter:"/category/tamil/"},{title:"Telugu",filter:"/category/telugu/"}];exports.catalog=catalog,exports.genres=genres;

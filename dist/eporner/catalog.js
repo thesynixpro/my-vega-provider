@@ -1,25 +1,3 @@
 // @vega-provider eporner
 // @vega-version 1.0.0
-"use strict";
-// Eporner catalog.
-//
-// Filter values are public Eporner paths (relative to https://www.eporner.com).
-// Category listings paginate as "/<path>/<n>".
-var catalog = [
-  { title: "Best Videos", filter: "/best-videos" },
-  { title: "Top Rated", filter: "/top-rated" },
-  { title: "4K Porn", filter: "/cat/4k-porn" },
-  { title: "HD 1080p", filter: "/cat/hd-1080p" }
-];
-var genres = [
-  { title: "Amateur", filter: "/cat/amateur" },
-  { title: "Anal", filter: "/cat/anal" },
-  { title: "Asian", filter: "/cat/asian" },
-  { title: "Big Tits", filter: "/cat/big-tits" },
-  { title: "Indian", filter: "/cat/indian" },
-  { title: "Japanese", filter: "/cat/japanese" },
-  { title: "MILF", filter: "/cat/milf" },
-  { title: "Teen", filter: "/cat/teens" }
-];
-exports.catalog = catalog;
-exports.genres = genres;
+"use strict";var __defProp=Object.defineProperty,__getOwnPropDesc=Object.getOwnPropertyDescriptor,__getOwnPropNames=Object.getOwnPropertyNames,__hasOwnProp=Object.prototype.hasOwnProperty,__export=(target,all)=>{for(var name in all)__defProp(target,name,{get:all[name],enumerable:!0})},__copyProps=(to,from,except,desc)=>{if(from&&"object"==typeof from||"function"==typeof from)for(let key of __getOwnPropNames(from))__hasOwnProp.call(to,key)||key===except||__defProp(to,key,{get:()=>from[key],enumerable:!(desc=__getOwnPropDesc(from,key))||desc.enumerable});return to},__toCommonJS=mod=>__copyProps(__defProp({},"__esModule",{value:!0}),mod),catalog_exports={};__export(catalog_exports,{catalog:()=>catalog,genres:()=>genres});var catalog=[{title:"Best Videos",filter:"/best-videos"},{title:"Top Rated",filter:"/top-rated"},{title:"4K Porn",filter:"/cat/4k-porn"},{title:"HD 1080p",filter:"/cat/hd-1080p"}],genres=[{title:"Amateur",filter:"/cat/amateur"},{title:"Anal",filter:"/cat/anal"},{title:"Asian",filter:"/cat/asian"},{title:"Big Tits",filter:"/cat/big-tits"},{title:"Indian",filter:"/cat/indian"},{title:"Japanese",filter:"/cat/japanese"},{title:"MILF",filter:"/cat/milf"},{title:"Teen",filter:"/cat/teens"}];exports.catalog=catalog,exports.genres=genres;

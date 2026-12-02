@@ -1,27 +1,3 @@
 // @vega-provider hanime
 // @vega-version 1.0.1
-"use strict";
-// Hanime catalog.
-//
-// Filter values are public hanime.tv browse/tag paths. `posts.ts` appends the
-// `?page=<n>` query (or `&page=<n>` when a filter already carries a query).
-var catalog = [
-  { title: "Trending", filter: "/browse/trending" },
-  { title: "Trending (Daily)", filter: "/browse/trending?timespan=daily" },
-  { title: "Trending (Weekly)", filter: "/browse/trending?timespan=weekly" },
-  { title: "Trending (Yearly)", filter: "/browse/trending?timespan=yearly" },
-  { title: "Random", filter: "/browse/random" },
-];
-
-var genres = [
-  { title: "Anal", filter: "/browse/tags/anal" },
-  { title: "Creampie", filter: "/browse/tags/creampie" },
-  { title: "Futanari", filter: "/browse/tags/futanari" },
-  { title: "Incest", filter: "/browse/tags/incest" },
-  { title: "Milf", filter: "/browse/tags/milf" },
-  { title: "School Girl", filter: "/browse/tags/school%20girl" },
-  { title: "Yuri", filter: "/browse/tags/yuri" },
-  { title: "Same-Sex", filter: "/browse/tags/yaoi" },
-];
-exports.catalog = catalog;
-exports.genres = genres;
+"use strict";var __defProp=Object.defineProperty,__getOwnPropDesc=Object.getOwnPropertyDescriptor,__getOwnPropNames=Object.getOwnPropertyNames,__hasOwnProp=Object.prototype.hasOwnProperty,__export=(target,all)=>{for(var name in all)__defProp(target,name,{get:all[name],enumerable:!0})},__copyProps=(to,from,except,desc)=>{if(from&&"object"==typeof from||"function"==typeof from)for(let key of __getOwnPropNames(from))__hasOwnProp.call(to,key)||key===except||__defProp(to,key,{get:()=>from[key],enumerable:!(desc=__getOwnPropDesc(from,key))||desc.enumerable});return to},__toCommonJS=mod=>__copyProps(__defProp({},"__esModule",{value:!0}),mod),catalog_exports={};__export(catalog_exports,{catalog:()=>catalog,genres:()=>genres});var catalog=[{title:"Trending",filter:"/browse/trending"},{title:"Trending (Daily)",filter:"/browse/trending?timespan=daily"},{title:"Trending (Weekly)",filter:"/browse/trending?timespan=weekly"},{title:"Trending (Yearly)",filter:"/browse/trending?timespan=yearly"},{title:"Random",filter:"/browse/random"}],genres=[{title:"Anal",filter:"/browse/tags/anal"},{title:"Creampie",filter:"/browse/tags/creampie"},{title:"Futanari",filter:"/browse/tags/futanari"},{title:"Incest",filter:"/browse/tags/incest"},{title:"Milf",filter:"/browse/tags/milf"},{title:"School Girl",filter:"/browse/tags/school%20girl"},{title:"Yuri",filter:"/browse/tags/yuri"},{title:"Same-Sex",filter:"/browse/tags/yaoi"}];exports.catalog=catalog,exports.genres=genres;

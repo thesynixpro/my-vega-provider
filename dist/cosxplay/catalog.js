@@ -1,27 +1,3 @@
 // @vega-provider cosxplay
 // @vega-version 1.0.2
-"use strict";
-// CosXplay catalog.
-//
-// Filter values are public cosxplay.com paths. The front page (`""`) lists the
-// latest uploads; tag listings use `/tag/<id>-<slug>`. posts.ts handles the
-// `/page/<n>/` suffix.
-var catalog = [
-  { title: "Latest", filter: "" },
-  { title: "Cosplay", filter: "/tag/31-cosplay" },
-  { title: "FemBoy", filter: "/tag/19514-femboy" },
-  { title: "Hentai", filter: "/tag/19888-hentai" },
-];
-
-var genres = [
-  { title: "2B", filter: "/tag/19987-2b" },
-  { title: "Naruto", filter: "/tag/4-naruto" },
-  { title: "Genshin", filter: "/tag/20960-genshin" },
-  { title: "Anal", filter: "/tag/2-anal" },
-  { title: "Anime", filter: "/tag/6-anime" },
-  { title: "Maid", filter: "/tag/163-maid" },
-  { title: "Lesbian", filter: "/tag/16-lesbian" },
-  { title: "Cosplay Girls", filter: "/category/cosplay-girls" },
-];
-exports.catalog = catalog;
-exports.genres = genres;
+"use strict";var __defProp=Object.defineProperty,__getOwnPropDesc=Object.getOwnPropertyDescriptor,__getOwnPropNames=Object.getOwnPropertyNames,__hasOwnProp=Object.prototype.hasOwnProperty,__export=(target,all)=>{for(var name in all)__defProp(target,name,{get:all[name],enumerable:!0})},__copyProps=(to,from,except,desc)=>{if(from&&"object"==typeof from||"function"==typeof from)for(let key of __getOwnPropNames(from))__hasOwnProp.call(to,key)||key===except||__defProp(to,key,{get:()=>from[key],enumerable:!(desc=__getOwnPropDesc(from,key))||desc.enumerable});return to},__toCommonJS=mod=>__copyProps(__defProp({},"__esModule",{value:!0}),mod),catalog_exports={};__export(catalog_exports,{catalog:()=>catalog,genres:()=>genres});var catalog=[{title:"Latest",filter:""},{title:"Cosplay",filter:"/tag/31-cosplay"},{title:"FemBoy",filter:"/tag/19514-femboy"},{title:"Hentai",filter:"/tag/19888-hentai"}],genres=[{title:"2B",filter:"/tag/19987-2b"},{title:"Naruto",filter:"/tag/4-naruto"},{title:"Genshin",filter:"/tag/20960-genshin"},{title:"Anal",filter:"/tag/2-anal"},{title:"Anime",filter:"/tag/6-anime"},{title:"Maid",filter:"/tag/163-maid"},{title:"Lesbian",filter:"/tag/16-lesbian"},{title:"Cosplay Girls",filter:"/category/cosplay-girls"}];exports.catalog=catalog,exports.genres=genres;
