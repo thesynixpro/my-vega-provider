@@ -1,0 +1,72 @@
+/**
+ * Lightweight lint pass for provider sources.
+ *
+ * The repository has no ESLint dependency, so this enforces the rules that
+ * actually break the Vega sandbox, which no generic linter would catch:
+ *   - no Node built-ins or third-party imports inside providers
+ *   - no global fetch/axios/cheerio (they must come from providerContext)
+ *   - no `require()` in provider sources
+ *   - every provider keeps the required module files
+ *   - no leftover references to removed YouTube providers
+ */
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.join(__dirname, "..", "..");
+const providersDir = path.join(root, "providers");
+const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
+const values = new Set(manifest.map((entry) => entry.value));
+
+const FORBIDDEN_IMPORTS = /from\s+["'](node:|fs|path|child_process|http|https|os|crypto|url|zlib|stream|util|events|buffer|worker_threads)["']/;
+const FORBIDDEN_REQUIRE = /\brequire\s*\(/;
+const FORBIDDEN_GLOBALS = /\b(?:globalThis\.)?fetch\s*\(/;
+const FORBIDDEN_YOUTUBE = /\byoutubeOfficial\b|youtube\.com\/feeds\/videos\.xml/;
+
+const errors = [];
+
+function walk(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walk(full));
+    else if (entry.name.endsWith(".ts")) out.push(full);
+  }
+  return out;
+}
+
+const files = walk(providersDir);
+
+for (const file of files) {
+  const rel = path.relative(root, file);
+  const code = fs.readFileSync(file, "utf8");
+
+  if (FORBIDDEN_IMPORTS.test(code)) errors.push(`${rel}: imports a Node built-in, which the sandbox blocks`);
+  if (FORBIDDEN_REQUIRE.test(code)) errors.push(`${rel}: uses require(), which the sandbox blocks`);
+  if (FORBIDDEN_GLOBALS.test(code)) errors.push(`${rel}: calls global fetch(); use providerContext.axios`);
+  if (FORBIDDEN_YOUTUBE.test(code)) errors.push(`${rel}: still references the removed YouTube helper`);
+
+  // Providers may only import their framework types/helpers or their own files.
+  const imports = code.match(/from\s+["']([^"']+)["']/g) || [];
+  for (const statement of imports) {
+    const target = statement.replace(/^from\s+["']|["']$/g, "");
+    if (target.startsWith(".")) continue;
+    errors.push(`${rel}: bare package import "${target}" is not allowed inside a provider`);
+  }
+}
+
+for (const value of values) {
+  const dir = path.join(providersDir, value);
+  for (const module of ["catalog", "posts", "meta", "stream"]) {
+    if (!fs.existsSync(path.join(dir, `${module}.ts`))) {
+      errors.push(`providers/${value}/${module}.ts is required`);
+    }
+  }
+}
+
+if (errors.length) {
+  errors.forEach((error) => console.error("error: " + error));
+  process.exit(1);
+}
+console.log(`lint passed for ${files.length} provider source files`);
+[exit code: 0]

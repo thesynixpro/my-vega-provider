@@ -1,15 +1,20 @@
 {
   "name": "vega-providers",
-  "version": "2.0.0",
-  "description": "Vega website-oriented anime catalog provider collection",
+  "version": "3.0.0",
+  "description": "Vega provider collection: anime website providers plus metadata catalogs",
   "license": "ISC",
   "author": "",
   "type": "commonjs",
   "main": "index.js",
   "scripts": {
     "test": "node tests/test-providers.js",
-    "test:unit": "node --test tests/providers.test.js tests/provider-build-metadata.test.js tests/pornhub-listing.test.js tests/third-party-launchers.test.js tests/cinefreak-toonstream.test.js",
+    "test:unit": "node --test tests/providers.test.js tests/provider-build-metadata.test.js tests/pornhub-listing.test.js tests/third-party-launchers.test.js tests/cinefreak-toonstream.test.js tests/anikoto.test.js tests/animeplanet.test.js tests/manifest.test.js",
     "test:provider": "node tests/test-provider.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "node .github/scripts/lint-providers.js",
+    "check:manifest": "node .github/scripts/validate-manifest.js",
+    "check:dist": "node .github/scripts/validate-dist.js",
+    "check:assets": "node .github/scripts/validate-assets.js",
     "build": "node build-bundled.js",
     "build:dev": "cross-env SKIP_MINIFY=true node build-bundled.js",
     "dev": "node dev-server.js",
@@ -18,7 +23,8 @@
     "watch:dev": "nodemon --watch providers --ext ts --exec \"npm run build\" & npm run dev",
     "dev:auto": "concurrently \"nodemon --watch providers --ext ts --exec \\\"npm run build:dev\\\"\" \"npm run dev\"",
     "auto": "node auto-dev.js",
-    "start": "npm run build && npm run dev"
+    "start": "npm run build && npm run dev",
+    "package": "node .github/scripts/package-release.js"
   },
   "devDependencies": {
     "@types/cheerio": "^0.22.35",
@@ -40,3 +46,4 @@
     "zod": "^4.0.2"
   }
 }
+[exit code: 0]
