@@ -119,4 +119,3 @@ if (errors.length) {
   process.exit(1);
 }
 console.log("manifest validation passed");
-[exit code: 0]
