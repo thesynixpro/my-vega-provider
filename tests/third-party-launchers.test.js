@@ -90,4 +90,3 @@ test("animeplanet declares itself metadata-only and never fakes playback", async
     [],
   );
 });
-[exit code: 0]
