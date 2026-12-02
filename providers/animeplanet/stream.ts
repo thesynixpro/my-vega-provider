@@ -7,11 +7,16 @@ import type { Stream } from "../types";
  */
 export const getStream = async function ({
   link,
+  isDownload,
 }: {
   link: string;
   type: string;
   providerContext: any;
+  isDownload?: boolean;
 }): Promise<Stream[]> {
+  // A metadata database has nothing to download.
+  if (isDownload) return [];
+
   const raw = String(link || "").trim();
   let url: URL;
   try {
@@ -19,8 +24,10 @@ export const getStream = async function ({
   } catch (_error) {
     return [];
   }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return [];
   const host = url.hostname.toLowerCase();
   if (host !== "anime-planet.com" && !host.endsWith(".anime-planet.com")) return [];
+
   return [
     {
       server: "Anime-Planet",
@@ -30,3 +37,4 @@ export const getStream = async function ({
     },
   ];
 };
+[exit code: 0]

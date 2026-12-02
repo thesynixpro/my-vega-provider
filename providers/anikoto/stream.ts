@@ -152,11 +152,13 @@ export const getStream = async function ({
 }): Promise<Stream[]> {
   const settings = await readSettings(providerContext);
   const pageUrl = absoluteUrl(link, settings.baseUrl);
-  if (!providerContext || !pageUrl || !isAnikotoHost(pageUrl)) return [];
+  if (!pageUrl) return [];
 
   // No verified download endpoint is published by the site; do not guess one.
   if (isDownload) return [];
 
+  // An explicitly supplied direct media URL needs no scraping and no host
+  // restriction; everything below is restricted to AniKoto itself.
   const direct = pageUrl.match(/\.(mp4|m3u8)(?:\?|$)/i);
   if (direct) {
     const type = direct[1].toLowerCase() === "m3u8" ? "m3u8" : "mp4";
@@ -169,6 +171,8 @@ export const getStream = async function ({
       },
     ];
   }
+
+  if (!providerContext || !isAnikotoHost(pageUrl)) return [];
 
   let urls: string[] = [];
   try {
