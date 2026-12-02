@@ -121,4 +121,3 @@ has no playable streams; marking it otherwise would be a fabricated claim.
   a WebView entry rather than fabricating results, but they can still break.
 - **AniKoto default domain may rotate.** Use the `baseUrlOverride` setting to
   point at the current host; only `anikoto` hosts are accepted.
-[exit code: 0]
