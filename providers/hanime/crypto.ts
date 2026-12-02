@@ -317,7 +317,7 @@ function heGhash(h: Uint8Array, aad: Uint8Array, ct: Uint8Array): Uint8Array {
   buf[o++] = (cbitB >>> 8) & 255;
   buf[o++] = cbitB & 255;
 
-  let y = new Uint8Array(16);
+  let y: Uint8Array = new Uint8Array(16);
   for (let off = 0; off < buf.length; off += 16) {
     for (i = 0; i < 16; i++) y[i] ^= buf[off + i];
     y = heGf128Multiply(y, h);
