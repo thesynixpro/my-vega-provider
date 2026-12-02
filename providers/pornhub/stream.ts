@@ -1,6 +1,7 @@
 import { Stream, ProviderContext } from "../types";
 import {
   BRAND,
+  DEFAULT_BASE_URL,
   DEFAULT_RETRIES,
   DEFAULT_TIMEOUT_SECS,
   HTML_HEADERS,
