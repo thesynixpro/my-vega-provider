@@ -92,9 +92,15 @@ for (const file of files) {
   // a provider directory are bundled into the sandbox runtime.
   const insideProvider = path.dirname(path.relative(providersDir, file)) !== ".";
 
-  if (FORBIDDEN_IMPORTS.test(scan)) errors.push(rel + ": imports a Node built-in, which the sandbox blocks");
+  // Import specifiers and the legacy feed URL live *inside* string literals, so
+  // these two rules intentionally read the raw source. Their patterns pin the
+  // quoted specifier itself, which keeps prose from matching them.
+  if (FORBIDDEN_IMPORTS.test(code)) errors.push(rel + ": imports a Node built-in, which the sandbox blocks");
+  if (FORBIDDEN_YOUTUBE.test(code)) errors.push(rel + ": still references the removed YouTube helper");
+
+  // Call detection runs on the sanitized text so a comment or a message string
+  // mentioning `fetch(` / `require(` is not mistaken for a real call.
   if (FORBIDDEN_REQUIRE.test(scan)) errors.push(rel + ": uses require(), which the sandbox blocks");
-  if (FORBIDDEN_YOUTUBE.test(scan)) errors.push(rel + ": still references the removed YouTube helper");
 
   if (!insideProvider) continue;
 
