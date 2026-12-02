@@ -1,13 +1,6 @@
 import type { ProviderContext, Stream } from "../types";
-import {
-  PROVIDER_NAME,
-  absoluteUrl,
-  cleanText,
-  fetchHtml,
-  isAnikotoHost,
-  readSettings,
-  signId,
-} from "./common";
+import { PROVIDER_NAME, absoluteUrl, cleanText, fetchHtml, isAnikotoHost, readSettings, signId } from "./common";
+import { ajaxUrl } from "./episodes";
 
 const MEDIA_PATTERN = /https?:\/\/[^\s"'<>\\]+?\.(?:mp4|m3u8)(?:\?[^\s"'<>\\]*)?/gi;
 
@@ -22,12 +15,13 @@ function mediaUrlsFromHtml(html: string, baseUrl: string): string[] {
     found.push(url);
   };
 
-  const matches = String(html || "").replace(/\\\//g, "/").match(MEDIA_PATTERN) || [];
+  const source = String(html || "").replace(/\\\//g, "/");
+  const matches = source.match(MEDIA_PATTERN) || [];
   matches.forEach(push);
 
   const fieldPattern = /["'](?:file|src|source|hls|mp4|videoUrl|contentUrl|url)["']\s*:\s*["']([^"']+)["']/gi;
   let field: RegExpExecArray | null;
-  while ((field = fieldPattern.exec(String(html || "")))) push(field[1]);
+  while ((field = fieldPattern.exec(source))) push(field[1]);
   return found;
 }
 
@@ -69,8 +63,8 @@ async function ajaxJson(
  *   /ajax/server/list?servers=<ids>          -> server tabs with data-ids
  *   /ajax/server?get=<linkId>                 -> { result: { url } }
  *
- * Only plain MP4/HLS links are used. Encrypted MegaPlay payloads are not
- * decrypted by this adapter; those fall back to the in-app WebView.
+ * Only plain MP4/HLS links are used. Encrypted player payloads are not
+ * decrypted by this adapter; those fall through to the in-app WebView.
  */
 async function resolveServers(
   pageUrl: string,
@@ -82,12 +76,14 @@ async function resolveServers(
   if (!animeId) return [];
 
   const episodeNum = (pageUrl.match(/\/ep-(\d+)/i) || [])[1] || "1";
-  const listUrl = new URL("ajax/episode/list/" + animeId, pageUrl);
-  listUrl.searchParams.set("style", "default");
-  listUrl.searchParams.set("vrf", signId(animeId));
+  const listUrl = ajaxUrl(pageUrl, "/ajax/episode/list/" + animeId, {
+    style: "default",
+    vrf: signId(animeId),
+  });
 
-  const listPayload = await ajaxJson(listUrl.toString(), pageUrl, context, timeoutMs);
-  const fragment = listPayload && Number(listPayload.status) === 200 && typeof listPayload.result === "string" ? listPayload.result : "";
+  const listPayload = await ajaxJson(listUrl, pageUrl, context, timeoutMs);
+  const fragment =
+    listPayload && Number(listPayload.status) === 200 && typeof listPayload.result === "string" ? listPayload.result : "";
   if (!fragment) return [];
 
   const cheerio = context.cheerio;
@@ -99,10 +95,12 @@ async function resolveServers(
   });
   if (!dataIds) return [];
 
-  const serverUrl = new URL("ajax/server/list", pageUrl);
-  serverUrl.searchParams.set("servers", dataIds);
-  const serverPayload = await ajaxJson(serverUrl.toString(), pageUrl, context, timeoutMs);
-  const serverFragment = serverPayload && Number(serverPayload.status) === 200 && typeof serverPayload.result === "string" ? serverPayload.result : "";
+  const serverUrl = ajaxUrl(pageUrl, "/ajax/server/list", { servers: dataIds });
+  const serverPayload = await ajaxJson(serverUrl, pageUrl, context, timeoutMs);
+  const serverFragment =
+    serverPayload && Number(serverPayload.status) === 200 && typeof serverPayload.result === "string"
+      ? serverPayload.result
+      : "";
   if (!serverFragment) return [];
 
   const $servers = cheerio.load(serverFragment);
@@ -113,27 +111,29 @@ async function resolveServers(
   });
 
   const mediaUrls: string[] = [];
-  for (let index = 0; index < linkIds.length && index < 8; index += 1) {
-    const resolveUrl = new URL("ajax/server", pageUrl);
-    resolveUrl.searchParams.set("get", linkIds[index]);
-    const payload = await ajaxJson(resolveUrl.toString(), pageUrl, context, timeoutMs);
-    const target = payload && payload.result && payload.result.url ? absoluteUrl(payload.result.url, pageUrl) : "";
-    if (!target) continue;
-    // A direct media URL needs no further work; an embed page is inspected for
-    // a plainly exposed file only. Encrypted payloads are intentionally skipped.
-    mediaUrlsFromHtml(target, pageUrl).forEach((value: string) => {
+  const collect = (values: string[]) => {
+    values.forEach((value) => {
       if (mediaUrls.indexOf(value) < 0) mediaUrls.push(value);
     });
-    if (!/\.(mp4|m3u8)(\?|$)/i.test(target)) {
+  };
+
+  for (let index = 0; index < linkIds.length && index < 8; index += 1) {
+    const resolveUrl = ajaxUrl(pageUrl, "/ajax/server", { get: linkIds[index] });
+    const payload = await ajaxJson(resolveUrl, pageUrl, context, timeoutMs);
+    const target = payload && payload.result && payload.result.url ? absoluteUrl(payload.result.url, pageUrl) : "";
+    if (!target) continue;
+
+    // A direct media URL needs no further work; an embed page is inspected for a
+    // plainly exposed file only. Encrypted payloads are intentionally skipped.
+    collect(mediaUrlsFromHtml(target, pageUrl));
+    if (!/\.(?:mp4|m3u8)(?:\?|$)/i.test(target)) {
       let embedHtml = "";
       try {
         embedHtml = await fetchHtml(target, context, timeoutMs);
       } catch (_error) {
         embedHtml = "";
       }
-      mediaUrlsFromHtml(embedHtml, target).forEach((value: string) => {
-        if (mediaUrls.indexOf(value) < 0) mediaUrls.push(value);
-      });
+      collect(mediaUrlsFromHtml(embedHtml, target));
     }
   }
   return mediaUrls;
@@ -154,12 +154,10 @@ export const getStream = async function ({
   const pageUrl = absoluteUrl(link, settings.baseUrl);
   if (!providerContext || !pageUrl || !isAnikotoHost(pageUrl)) return [];
 
-  if (isDownload) {
-    // No verified download endpoint is published by the site; do not guess one.
-    return [];
-  }
+  // No verified download endpoint is published by the site; do not guess one.
+  if (isDownload) return [];
 
-  const direct = pageUrl.match(/\.(mp4|m3u8)(\?|$)/i);
+  const direct = pageUrl.match(/\.(mp4|m3u8)(?:\?|$)/i);
   if (direct) {
     const type = direct[1].toLowerCase() === "m3u8" ? "m3u8" : "mp4";
     return [
@@ -181,7 +179,7 @@ export const getStream = async function ({
 
   if (urls.length) {
     return urls.slice(0, 12).map((url: string, index: number) => {
-      const isHls = /\.m3u8(\?|$)/i.test(url);
+      const isHls = /\.m3u8(?:\?|$)/i.test(url);
       return {
         server: PROVIDER_NAME + " " + (index + 1) + (isHls ? " HLS" : " MP4"),
         link: url,
@@ -201,3 +199,4 @@ export const getStream = async function ({
     },
   ];
 };
+[exit code: 0]

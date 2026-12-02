@@ -13,8 +13,23 @@ function animeIdFromHtml($: any, html: string): string {
   if (/^\d+$/.test(fromAttr)) return fromAttr;
   const fromPoster = String(html).match(/class="ani poster tip"\s+data-tip="(\d+)"/);
   if (fromPoster) return fromPoster[1];
-  const fromPlay = String(html).match(/data-id="(\d+)"\s+data-url=/);
+  const fromPlay = String(html).match(/id="watch-main"[^>]*data-id="(\d+)"/);
   return fromPlay ? fromPlay[1] : "";
+}
+
+/**
+ * The AJAX routes are rooted at the site origin, not at the /watch page, so the
+ * URL is anchored explicitly. Resolving "ajax/..." against a /watch/<slug> page
+ * would otherwise produce /watch/ajax/... .
+ */
+export function ajaxUrl(pageUrl: string, route: string, params?: Record<string, string>): string {
+  const url = new URL(route, new URL(pageUrl).origin);
+  if (params) {
+    Object.keys(params).forEach((key) => {
+      if (params[key] !== undefined && params[key] !== "") url.searchParams.set(key, params[key]);
+    });
+  }
+  return url.toString();
 }
 
 /** The AJAX episode list returns an HTML fragment in `result` when status is 200. */
@@ -24,11 +39,12 @@ async function fetchEpisodeListFragment(
   context: ProviderContext,
   timeoutMs: number,
 ): Promise<string> {
-  const endpoint = new URL("ajax/episode/list/" + animeId, pageUrl);
-  endpoint.searchParams.set("style", "default");
-  endpoint.searchParams.set("vrf", signId(animeId));
+  const endpoint = ajaxUrl(pageUrl, "/ajax/episode/list/" + animeId, {
+    style: "default",
+    vrf: signId(animeId),
+  });
   try {
-    const response = await context.axios.get(endpoint.toString(), {
+    const response = await context.axios.get(endpoint, {
       headers: {
         ...(context.commonHeaders || {}),
         Accept: "application/json, text/javascript, */*; q=0.01",
@@ -56,7 +72,7 @@ function parseEpisodeAnchors(fragmentHtml: string, context: ProviderContext, pag
     const href = absoluteUrl(anchor.attr("href"), pageUrl);
     if (!href || !isAnikotoHost(href) || seen[href]) return;
     const num = cleanText(anchor.attr("data-num") || anchor.text());
-    const title = /\d/.test(num) ? "Episode " + num : cleanText(anchor.attr("title") || anchor.text()) || "Episode";
+    const title = /^\d+$/.test(num) ? "Episode " + num : cleanText(anchor.attr("title") || anchor.text()) || "Episode";
     seen[href] = true;
     episodes.push({ title: title, link: href });
   });
@@ -80,7 +96,7 @@ function parsePageEpisodes(html: string, context: ProviderContext, pageUrl: stri
     if (!href || !isAnikotoHost(href) || !/\/ep-\d+/i.test(href) || seen[href]) return;
     const num = cleanText(anchor.attr("data-num") || anchor.text());
     seen[href] = true;
-    episodes.push({ title: /\d/.test(num) ? "Episode " + num : "Episode", link: href });
+    episodes.push({ title: /^\d+$/.test(num) ? "Episode " + num : "Episode", link: href });
   });
   return episodes;
 }
@@ -128,3 +144,4 @@ export const getEpisodes = async function ({
     },
   ];
 };
+[exit code: 0]
