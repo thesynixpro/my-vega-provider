@@ -1,0 +1,31 @@
+export const catalog = [
+  { title: "Most Viewed", filter: "/most-viewed" },
+  { title: "Latest Updated", filter: "/latest-updated" },
+  { title: "New Releases", filter: "/new-release" },
+  { title: "Currently Airing", filter: "/status/currently-airing" },
+  { title: "Finished Airing", filter: "/status/finished-airing" },
+  { title: "Movies", filter: "/type/movie" },
+  { title: "TV Series", filter: "/type/tv" },
+  { title: "OVA", filter: "/type/ova" },
+  { title: "ONA", filter: "/type/ona" },
+  { title: "Top Rated", filter: "/filter?sort=score" },
+  { title: "A-Z List", filter: "/az-list/A" },
+];
+
+export const genres = [
+  { title: "Action", filter: "/genre/action" },
+  { title: "Adventure", filter: "/genre/adventure" },
+  { title: "Comedy", filter: "/genre/comedy" },
+  { title: "Drama", filter: "/genre/drama" },
+  { title: "Fantasy", filter: "/genre/fantasy" },
+  { title: "Horror", filter: "/genre/horror" },
+  { title: "Isekai", filter: "/genre/isekai" },
+  { title: "Mecha", filter: "/genre/mecha" },
+  { title: "Mystery", filter: "/genre/mystery" },
+  { title: "Romance", filter: "/genre/romance" },
+  { title: "Sci-Fi", filter: "/genre/sci-fi" },
+  { title: "Slice of Life", filter: "/genre/slice-of-life" },
+  { title: "Sports", filter: "/genre/sports" },
+  { title: "Supernatural", filter: "/genre/supernatural" },
+  { title: "Thriller", filter: "/genre/thriller" },
+];
