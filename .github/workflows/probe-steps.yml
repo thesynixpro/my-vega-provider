@@ -1,0 +1,36 @@
+name: Steps Probe
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Multi
+        run: |
+          echo one
+          echo two
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: x
+          path: y
+          if-no-files-found: error
+      - name: Rel
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: MY VEGA PROVIDER v3.0.0 — Final Release
+          files: z.zip
+          fail_on_unmatched_files: true
+          draft: false
+          prerelease: false

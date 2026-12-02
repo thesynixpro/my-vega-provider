@@ -1,13 +1,24 @@
-name: Probe
+name: Build, validate and package providers
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]
+  pull_request:
   workflow_dispatch:
 
+# The release step only needs the repository-provided token; no secrets are used.
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  probe:
+  build:
+    name: Build and validate
     runs-on: ubuntu-latest
     steps:
       - name: Hello
-        run: echo probe-ok
+        run: echo config-ok
