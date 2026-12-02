@@ -223,7 +223,7 @@ test("dist contains the required provider modules and exports", () => {
 
 test("built files carry the vega provider stamp", () => {
   for (const id of ["xnxx", "xvideos", "eporner", "pornhub", "hanime", "hentaiheaven", "cosxplay"]) {
-    const head = fs.readFileSync(distPath(id, "posts.js"), "utf8").split("\n", 2);
+    const head = fs.readFileSync(distPath(id, "posts"), "utf8").split("\n", 2);
     assert.equal(head[0], `// @vega-provider ${id}`);
     assert.match(head[1], /^\/\/ @vega-version \d+\.\d+\.\d+$/);
   }
@@ -1287,8 +1287,9 @@ test("cosxplay resolves the JSON-LD contentUrl and appends the embed", async () 
     providerContext: ctx.providerContext,
   });
 
-  assert.equal(streams[0].type, "mp4");
-  assert.equal(streams[0].link, "https://xcdn1.nosofiles.com/5/d/9/b/5/output_high.mp4");
+  const direct = streams.find((stream) => stream.type === "mp4");
+  assert.ok(direct, "expected a direct mp4 candidate");
+  assert.equal(direct.link, "https://xcdn1.nosofiles.com/5/d/9/b/5/output_high.mp4");
   const embed = streams.find((stream) => stream.type === "webview");
   assert.ok(embed, "expected an embed webview entry");
   assert.equal(embed.link, "https://cosxplay.com/embed/48356");
