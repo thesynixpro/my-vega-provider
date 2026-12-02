@@ -111,8 +111,11 @@ has no playable streams; marking it otherwise would be a fabricated claim.
   environment, so nothing here is confirmed on a real device or emulator.
 - **No live playback.** No stream was played end to end. Playback is **not**
   verified for any provider.
-- **Build and tests run in CI.** If the CI workflow has not completed yet at the
-  time of reading, treat the Build verified column as pending.
+- **CI is green as of run #46925963044** (`Build, validate and package providers`,
+  commit `a74ba2f`, 33 s): install → typecheck → lint → manifest validation →
+  build → dist validation → asset validation → 8 test files → archive → artifact
+  all passed. The only annotation was GitHub's Node 20 deprecation warning for
+  the pinned action versions, which does not affect the build.
 - **Live breaker sites change.** AniKoto, CineFreak and ToonStream can change
   markup or domains at any time. The adapters fail closed (`[]`) or fall back to
   a WebView entry rather than fabricating results, but they can still break.
