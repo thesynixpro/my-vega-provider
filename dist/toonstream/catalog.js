@@ -1,5 +1,5 @@
 // @vega-provider toonstream
-// @vega-version 1.0.0
+// @vega-version 1.1.0
 "use strict";
 exports.catalog = [{ title: "Open ToonStream", filter: "official" }];
 exports.genres = [];

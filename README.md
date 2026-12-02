@@ -191,10 +191,10 @@ YouTube-backed providers read the public channel Atom feed and open videos in Yo
 
 ## Additional website launchers
 
-- **CineFreak** (`cinefreak`): opens `https://cinefreak.net/` in Vega's WebView.
-- **ToonStream** (`toonstream`): opens `https://toonstream.us/home` in Vega's WebView.
+- **CineFreak** (`cinefreak`): catalogue-site launcher for `https://cinefreak.net/`.
+- **ToonStream** (`toonstream`): catalogue-site launcher for `https://toonstream.us/home`.
 
-These two entries are website launchers only. They do not scrape third-party file hosts, extract protected media URLs, or bypass access controls.
+Both providers' `getStream` functions now pass through a direct `.mp4` or `.m3u8` URL when one is explicitly supplied to Vega, returning `type: "mp4"` or `type: "m3u8"` for native playback. A normal webpage URL returns no native stream. The providers do not scrape catalogue pages, extract third-party file-host links, follow embedded players, or bypass access controls. A valid direct media URL must be supplied by an authorised source; this change alone does not turn either catalogue website into a native-stream provider.
 
 ## Pornhub listing diagnostics
 
