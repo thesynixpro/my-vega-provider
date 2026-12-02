@@ -66,4 +66,3 @@ test("the reviewed catalogue is enabled and free of broken duplicates", () => {
 test("at least one provider is enabled so the Provider Manager is not empty", () => {
   assert.ok(manifest.some((entry) => entry.disabled === false));
 });
-[exit code: 0]
