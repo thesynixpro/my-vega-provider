@@ -40,27 +40,30 @@ const files = walk(providersDir);
 for (const file of files) {
   const rel = path.relative(root, file);
   const code = fs.readFileSync(file, "utf8");
+  const scan = stripStringsAndComments(code);
 
   // Files directly in providers/ (types.ts, providerContext.ts, ...) are the
   // framework/dev layer and legitimately import axios/cheerio. Only files inside
   // a provider directory are bundled into the sandbox runtime.
   const insideProvider = path.dirname(path.relative(providersDir, file)) !== ".";
 
-  if (FORBIDDEN_IMPORTS.test(code)) errors.push(`${rel}: imports a Node built-in, which the sandbox blocks`);
-  if (FORBIDDEN_REQUIRE.test(code)) errors.push(`${rel}: uses require(), which the sandbox blocks`);
-  if (FORBIDDEN_YOUTUBE.test(code)) errors.push(`${rel}: still references the removed YouTube helper`);
+  if (FORBIDDEN_IMPORTS.test(scan)) errors.push(rel + ": imports a Node built-in, which the sandbox blocks");
+  if (FORBIDDEN_REQUIRE.test(scan)) errors.push(rel + ": uses require(), which the sandbox blocks");
+  if (FORBIDDEN_YOUTUBE.test(scan)) errors.push(rel + ": still references the removed YouTube helper");
 
   if (!insideProvider) continue;
 
-  if (FORBIDDEN_GLOBALS.test(code)) errors.push(`${rel}: calls global fetch(); use providerContext.axios`);
+  if (FORBIDDEN_GLOBALS.test(scan)) errors.push(rel + ": calls global fetch(); use providerContext.axios");
 
-  // Providers may only import their framework types/helpers or their own files.
-  const imports = code.match(/from\s+["']([^"']+)["']/g) || [];
-  for (const statement of imports) {
-    const target = statement.replace(/^from\s+["']|["']$/g, "");
+  // Only real `import ... from "x"` / `export ... from "x"` declarations count.
+  // Matching on `from "` alone also fires inside ordinary prose strings.
+  const importRe = /(?:^|[\s;}])(?:import|export)\s[^;]*?\bfrom\s*([\u0027"])([^\u0027"\n]+)\1/g;
+  let match;
+  while ((match = importRe.exec(code)) !== null) {
+    const target = match[2];
     // "../types" and "../sitePlayback" are type/helper imports erased at build time.
-    if (target.startsWith(".")) continue;
-    errors.push(`${rel}: bare package import "${target}" is not allowed inside a provider`);
+    if (target.charAt(0) === ".") continue;
+    errors.push(rel + ": bare package import \"" + target + "\" is not allowed inside a provider");
   }
 }
 
