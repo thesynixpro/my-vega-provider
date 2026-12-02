@@ -285,4 +285,3 @@ test("anikoto exposes the documented settings keys", async () => {
     assert.ok(keys.includes(key), `anikoto settings missing ${key}`);
   }
 });
-[exit code: 0]
