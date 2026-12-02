@@ -74,7 +74,12 @@ for (const value of values) {
 }
 
 if (errors.length) {
-  errors.forEach((error) => console.error("error: " + error));
+  errors.forEach((error) => {
+    console.error("error: " + error);
+    // Surface as a check-run annotation so failures are readable without log access.
+    const flat = String(error).replace(/%/g, "%25").replace(/\r/g, "").replace(/\n/g, " ");
+    console.log(`::error title=provider-lint::${flat}`);
+  });
   process.exit(1);
 }
 console.log(`lint passed for ${files.length} provider source files`);
