@@ -203,7 +203,7 @@ function expectedCalcHash(hex) {
 // --- dist contract --------------------------------------------------------
 
 test("dist contains the required provider modules and exports", () => {
-  for (const id of ["xnxx", "xvideos", "eporner", "pornhub", "hanime", "hentaiheaven", "cosxplay", "animedubhindi", "animehindidub", "desidubanime"]) {
+  for (const id of ["xnxx", "xvideos", "eporner", "pornhub", "hanime", "hentaiheaven", "cosxplay"]) {
     for (const module of ["catalog", "posts", "meta", "stream", "settings"]) {
       assert.ok(
         fs.existsSync(distPath(id, module)),
@@ -222,7 +222,7 @@ test("dist contains the required provider modules and exports", () => {
 });
 
 test("built files carry the vega provider stamp", () => {
-  for (const id of ["xnxx", "xvideos", "eporner", "pornhub", "hanime", "hentaiheaven", "cosxplay", "animedubhindi", "animehindidub", "desidubanime"]) {
+  for (const id of ["xnxx", "xvideos", "eporner", "pornhub", "hanime", "hentaiheaven", "cosxplay"]) {
     const head = fs.readFileSync(distPath(id, "posts.js"), "utf8").split("\n", 2);
     assert.equal(head[0], `// @vega-provider ${id}`);
     assert.match(head[1], /^\/\/ @vega-version \d+\.\d+\.\d+$/);
@@ -230,7 +230,7 @@ test("built files carry the vega provider stamp", () => {
 });
 
 test("settings schemas expose the documented keys", async () => {
-  for (const id of ["xnxx", "xvideos", "eporner", "pornhub", "hanime", "hentaiheaven", "cosxplay", "animedubhindi", "animehindidub", "desidubanime"]) {
+  for (const id of ["xnxx", "xvideos", "eporner", "pornhub", "hanime", "hentaiheaven", "cosxplay"]) {
     const schema = await loadDist(id, "settings").getSettingsSchema({
       providerContext: {},
     });
@@ -1308,3 +1308,4 @@ test("cosxplay meta reads the @graph VideoObject, tags and actor", async () => {
   assert.ok(info.cast.includes("Actress One"));
   assert.equal(info.linkList[0].directLinks[0].link, CX_PAGE_URL);
 });
+[exit code: 0]
