@@ -3,183 +3,131 @@
     "display_name": "XNXX",
     "value": "xnxx",
     "version": "1.0.0",
-    "icon": "assets/providers/xnxx.svg",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/xnxx.svg",
     "type": "global",
     "hasSettings": true,
     "disabled": true,
-    "note": "Disabled in the anime-focused provider collection."
+    "note": "Disabled by default in this anime-focused collection. The adapter is unchanged and can be enabled manually."
   },
   {
     "display_name": "XVideos",
     "value": "xvideos",
     "version": "1.0.0",
-    "icon": "assets/providers/xvideos.svg",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/xvideos.svg",
     "type": "global",
     "hasSettings": true,
     "disabled": true,
-    "note": "Disabled in the anime-focused provider collection."
+    "note": "Disabled by default in this anime-focused collection. The adapter is unchanged and can be enabled manually."
   },
   {
     "display_name": "Eporner",
     "value": "eporner",
     "version": "1.0.0",
-    "icon": "assets/providers/eporner.svg",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/eporner.svg",
     "type": "global",
     "hasSettings": true,
     "disabled": true,
-    "note": "Disabled in the anime-focused provider collection."
+    "note": "Disabled by default in this anime-focused collection. The adapter is unchanged and can be enabled manually."
   },
   {
     "display_name": "Pornhub",
     "value": "pornhub",
     "version": "1.0.5",
-    "icon": "assets/providers/pornhub.svg",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/pornhub.svg",
     "type": "global",
     "hasSettings": true,
     "disabled": true,
-    "note": "Disabled in the anime-focused provider collection."
+    "note": "Disabled by default in this anime-focused collection. The adapter is unchanged and can be enabled manually."
   },
   {
     "display_name": "Hanime",
     "value": "hanime",
     "version": "1.0.1",
-    "icon": "assets/providers/hanime.svg",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/hanime.svg",
     "type": "global",
     "hasSettings": true,
     "disabled": true,
-    "note": "Disabled in the anime-focused provider collection."
+    "note": "Disabled by default in this anime-focused collection. The adapter is unchanged and can be enabled manually."
   },
   {
     "display_name": "HentaiHeaven",
     "value": "hentaiheaven",
     "version": "1.0.0",
-    "icon": "assets/providers/hentaiheaven.svg",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/hentaiheaven.svg",
     "type": "global",
     "hasSettings": true,
     "disabled": true,
-    "note": "Disabled in the anime-focused provider collection."
+    "note": "Disabled by default in this anime-focused collection. The adapter is unchanged and can be enabled manually."
   },
   {
     "display_name": "CosXplay",
     "value": "cosxplay",
     "version": "1.0.2",
-    "icon": "assets/providers/cosxplay.svg",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/cosxplay.svg",
     "type": "global",
     "hasSettings": true,
     "disabled": true,
-    "note": "Disabled in the anime-focused provider collection."
-  },
-  {
-    "display_name": "Muse Asia",
-    "value": "museasia",
-    "version": "1.1.0",
-    "icon": "assets/providers/museasia.svg",
-    "type": "global",
-    "hasSettings": false,
-    "disabled": true,
-    "note": "Disabled in website-provider edition; this is a YouTube/channel provider."
-  },
-  {
-    "display_name": "Muse India",
-    "value": "museindia",
-    "version": "1.1.0",
-    "icon": "assets/providers/museindia.svg",
-    "type": "global",
-    "hasSettings": false,
-    "disabled": true,
-    "note": "Disabled in website-provider edition; this is a YouTube/channel provider."
-  },
-  {
-    "display_name": "Ani-One Asia",
-    "value": "anioneasia",
-    "version": "1.1.0",
-    "icon": "assets/providers/anioneasia.svg",
-    "type": "global",
-    "hasSettings": false,
-    "disabled": true,
-    "note": "Disabled in website-provider edition; this is a YouTube/channel provider."
-  },
-  {
-    "display_name": "Ani-One India",
-    "value": "anioneindia",
-    "version": "1.1.0",
-    "icon": "assets/providers/anioneindia.svg",
-    "type": "global",
-    "hasSettings": false,
-    "disabled": true,
-    "note": "Disabled in website-provider edition; this is a YouTube/channel provider."
+    "note": "Disabled by default in this anime-focused collection. The adapter is unchanged and can be enabled manually."
   },
   {
     "display_name": "Crunchyroll",
     "value": "crunchyroll",
     "version": "1.0.0",
-    "icon": "assets/providers/crunchyroll.svg",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/crunchyroll.svg",
     "type": "global",
     "hasSettings": false,
     "disabled": true,
-    "note": "Disabled: current adapter does not provide a verified playable catalogue/episode stream."
+    "note": "Disabled: Crunchyroll's catalogue is DRM-protected and login-gated. This adapter does not bypass DRM or authentication and does not provide a verified playable stream."
   },
   {
     "display_name": "CineFreak",
     "value": "cinefreak",
-    "version": "1.3.0",
-    "icon": "assets/providers/cinefreak.svg",
+    "version": "1.4.0",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/cinefreak.svg",
     "type": "global",
     "hasSettings": false,
-    "disabled": true,
-    "note": "Disabled: current adapter does not provide a verified playable catalogue/episode stream."
+    "disabled": false,
+    "description": "Movies, web series and anime. Catalogue, search, details and episode listing are scraped from the live site. Playback is user-mediated because the site's player is Cloudflare Turnstile gated; Vega never bypasses that gate."
   },
   {
     "display_name": "ToonStream",
     "value": "toonstream",
-    "version": "1.3.0",
-    "icon": "assets/providers/toonstream.svg",
+    "version": "1.4.0",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/toonstream.svg",
     "type": "global",
     "hasSettings": false,
-    "disabled": true,
-    "note": "Disabled: current adapter does not provide a verified playable catalogue/episode stream."
-  },
-  {
-    "display_name": "Anime! on TMS Official Channel",
-    "value": "tmsanime",
-    "version": "1.0.0",
-    "icon": "assets/providers/tmsanime.svg",
-    "type": "global",
-    "hasSettings": false,
-    "disabled": true,
-    "description": "Official TMS international channel. Available languages and territories vary by upload.",
-    "note": "Disabled in website-provider edition; this is a YouTube/channel provider."
-  },
-  {
-    "display_name": "GUNDAM CHANNEL INTL",
-    "value": "gundaminfo",
-    "version": "1.0.0",
-    "icon": "assets/providers/gundaminfo.svg",
-    "type": "global",
-    "hasSettings": false,
-    "disabled": true,
-    "description": "Official Gundam channel. Some uploads provide English dubs or captions; check each video.",
-    "note": "Disabled in website-provider edition; this is a YouTube/channel provider."
-  },
-  {
-    "display_name": "Toei Animation Official",
-    "value": "toeianimation",
-    "version": "1.0.0",
-    "icon": "assets/providers/toeianimation.svg",
-    "type": "global",
-    "hasSettings": false,
-    "disabled": true,
-    "description": "Official Toei Animation channel. Uploads may be clips, trailers or selected episodes; regional availability varies.",
-    "note": "Disabled in website-provider edition; this is a YouTube/channel provider."
+    "disabled": false,
+    "description": "Anime, cartoons and region-language series. Catalogue, search, details and episode listing are scraped from the live site. Episode pages build their player with page JavaScript, so playback is offered through a user-operated WebView fallback."
   },
   {
     "display_name": "AniList (Anime Catalog)",
     "value": "anilist",
     "version": "1.0.0",
-    "icon": "assets/providers/anilist.svg",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/anilist.svg",
     "type": "global",
     "hasSettings": false,
     "disabled": false,
     "description": "Public anime metadata, trending/popular catalog, genre browsing and search. Does not host episodes or provide video streams."
+  },
+  {
+    "display_name": "AniKoto",
+    "value": "anikoto",
+    "version": "1.0.0",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/anikoto.svg",
+    "type": "anime",
+    "hasSettings": true,
+    "disabled": false,
+    "description": "Anime streaming site. Server-rendered catalogue, search, details and episode listing; playback resolves direct MP4/HLS server links where the site exposes them. Sub/Dub badges are read from the site's own markup."
+  },
+  {
+    "display_name": "Anime-Planet",
+    "value": "animeplanet",
+    "version": "1.0.0",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/animeplanet.svg",
+    "type": "global",
+    "hasSettings": false,
+    "disabled": false,
+    "description": "Metadata-only anime database: catalogue, search, details, genres and cast. Anime-Planet does not host or link a playable stream, so this adapter never fabricates one."
   }
 ]
+[exit code: 0]
