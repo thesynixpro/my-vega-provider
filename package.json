@@ -1,7 +1,7 @@
 {
   "name": "vega-providers",
-  "version": "1.4.0",
-  "description": "Vega official anime provider collection",
+  "version": "2.0.0",
+  "description": "Vega website-oriented anime catalog provider collection",
   "license": "ISC",
   "author": "",
   "type": "commonjs",
