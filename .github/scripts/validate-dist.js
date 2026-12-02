@@ -80,4 +80,3 @@ if (errors.length) {
   process.exit(1);
 }
 console.log(`dist validation passed for ${manifest.length} providers`);
-[exit code: 0]
