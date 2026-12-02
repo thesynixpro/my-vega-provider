@@ -24,6 +24,51 @@ const FORBIDDEN_YOUTUBE = /\byoutubeOfficial\b|youtube\.com\/feeds\/videos\.xml/
 
 const errors = [];
 
+// Scans must not run against raw file text: a plain string such as
+//   throw new Error(BRAND + " could not read a title from " + pageUrl);
+// contains the literal characters `from "` and would otherwise be reported as
+// a bare package import. Blank out comments and string/template contents first
+// so every rule only ever sees real code.
+function stripStringsAndComments(source) {
+  let out = "";
+  let i = 0;
+  const n = source.length;
+  while (i < n) {
+    const ch = source.charAt(i);
+    const next = source.charAt(i + 1);
+    if (ch === "/" && next === "/") {
+      while (i < n && source.charAt(i) !== "\n") { out += " "; i++; }
+      continue;
+    }
+    if (ch === "/" && next === "*") {
+      out += "  ";
+      i += 2;
+      while (i < n && !(source.charAt(i) === "*" && source.charAt(i + 1) === "/")) {
+        out += source.charAt(i) === "\n" ? "\n" : " ";
+        i++;
+      }
+      if (i < n) { out += "  "; i += 2; }
+      continue;
+    }
+    if (ch === "\"" || ch === "\u0027" || ch === "`") {
+      const quote = ch;
+      out += quote;
+      i++;
+      while (i < n) {
+        const c = source.charAt(i);
+        if (c === "\\") { out += "  "; i += 2; continue; }
+        if (c === quote) { out += quote; i++; break; }
+        out += c === "\n" ? "\n" : " ";
+        i++;
+      }
+      continue;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
 function walk(dir) {
   const out = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
