@@ -110,11 +110,25 @@ logo assets. End-to-end tests hit the real sites and need network access.
 
 ## Release
 
-The CI workflow builds and validates on every push, then packages
-`MY-VEGA-PROVIDER-v3.0.0.zip`. The archive layout is the shape
-`ExtensionManager` fetches from a provider source: `manifest.json` at the root
-and `dist/<value>/<module>.js` per provider. Pushing a `v3.0.0` tag makes the
-workflow attach the archive to the GitHub release.
+The CI workflow builds, validates, tests and packages on every push. It commits
+the rebuilt `dist/` back to `main` and uploads `MY-VEGA-PROVIDER-v3.0.0.zip` as a
+build artifact. The archive layout is the shape `ExtensionManager` fetches from a
+provider source: `manifest.json` at the root and `dist/<value>/<module>.js` per
+provider. Pushing a `v3.0.0` tag additionally attaches the archive to the GitHub
+release.
+
+### Latest verified CI run
+
+| Field | Value |
+| --- | --- |
+| Workflow | `Build, validate and package providers` (`.github/workflows/build.yml`) |
+| Run | [#46925963044](https://github.com/thesynixpro/my-vega-provider/actions/runs/46925963044) |
+| Commit | `a74ba2f` |
+| Result | **success** in 33 s |
+| Steps | install, typecheck, lint, manifest, build, dist, assets, tests, archive, artifact |
+
+All steps passed. The only annotation was the Node 20 deprecation notice for the
+pinned action versions; it does not affect the build.
 
 ## Legal and content notice
 
@@ -123,4 +137,3 @@ Use it only where such content is legal and only for personal use. Respect each
 site's terms of service, robots directives and copyright. The maintainers do not
 host or redistribute any media. Providers never bypass DRM, authentication,
 CAPTCHA, paywalls, shorteners or ad gates.
-[exit code: 0]
