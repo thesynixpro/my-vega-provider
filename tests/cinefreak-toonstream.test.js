@@ -190,4 +190,3 @@ test("both providers pass direct MP4/HLS URLs to the native Vega player", async 
   assert.equal(cine[0].type, "mp4");
   assert.equal(toon[0].type, "m3u8");
 });
-[exit code: 0]
