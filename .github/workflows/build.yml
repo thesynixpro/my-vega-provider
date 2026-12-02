@@ -1,0 +1,96 @@
+name: Build, validate and package providers
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+# The release step only needs the repository-provided token; no secrets are used.
+permissions:
+  contents: write
+
+# A static group: group-by-workflow can cancel the very run that is registering
+# the workflow on first push, which leaves the workflow record permanently stale.
+concurrency:
+  group: provider-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and validate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: TypeScript type check
+        run: npm run typecheck
+
+      - name: Lint provider sources
+        run: npm run lint
+
+      - name: Validate manifest
+        run: npm run check:manifest
+
+      - name: Build production dist
+        run: npm run build
+
+      - name: Validate dist output
+        run: npm run check:dist
+
+      - name: Validate logo assets
+        run: npm run check:assets
+
+      - name: Run unit and contract tests
+        run: npm run test:unit
+
+      - name: Commit rebuilt dist
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist
+          if git diff --cached --quiet; then
+            echo "dist/ is already up to date"
+          else
+            git commit -m "chore: rebuild dist for $(git rev-parse --short HEAD) [skip ci]"
+            git push
+          fi
+
+      - name: Package release archive
+        run: npm run package
+
+      - name: Verify release archive
+        run: |
+          test -f "MY-VEGA-PROVIDER-v3.0.0.zip"
+          unzip -l "MY-VEGA-PROVIDER-v3.0.0.zip" | grep -q "manifest.json"
+          unzip -l "MY-VEGA-PROVIDER-v3.0.0.zip" | grep -q "dist/anikoto/posts.js"
+          unzip -l "MY-VEGA-PROVIDER-v3.0.0.zip" | grep -q "dist/anilist/catalog.js"
+          unzip -l "MY-VEGA-PROVIDER-v3.0.0.zip" | grep -q "dist/animeplanet/catalog.js"
+
+      - name: Upload distribution archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: MY-VEGA-PROVIDER-v3.0.0
+          path: MY-VEGA-PROVIDER-v3.0.0.zip
+          if-no-files-found: error
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: MY VEGA PROVIDER v3.0.0 — Final Release
+          files: MY-VEGA-PROVIDER-v3.0.0.zip
+          fail_on_unmatched_files: true
+          draft: false
+          prerelease: false
