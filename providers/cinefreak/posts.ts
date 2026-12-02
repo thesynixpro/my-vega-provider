@@ -1,23 +1,7 @@
 import type { ProviderContext, Post } from "../types";
+import { cleanText, safeHttpUrl } from "../sitePlayback";
 
 const BASE_URL = "https://cinefreak.net";
-const FALLBACK_IMAGE = "https://www.google.com/s2/favicons?domain=cinefreak.net&sz=128";
-
-function cleanText(value: unknown): string {
-  return String(value || "").replace(/\s+/g, " ").replace(/&nbsp;/gi, " ").trim();
-}
-
-function safeUrl(value: unknown, base: string): string {
-  const raw = cleanText(value);
-  if (!raw || /^(javascript:|data:|mailto:|tel:)/i.test(raw)) return "";
-  try {
-    const url = new URL(raw, base);
-    if (url.protocol !== "http:" && url.protocol !== "https:") return "";
-    return url.toString();
-  } catch (_error) {
-    return "";
-  }
-}
 
 function isCineFreakPage(value: string): boolean {
   try {
@@ -36,11 +20,8 @@ function buildPageUrl(filter: string, page: number): string {
     url = new URL("/", BASE_URL);
   }
   if (page > 1) {
-    if (url.searchParams.has("s")) {
-      url.searchParams.set("paged", String(page));
-    } else {
-      url.pathname = url.pathname.replace(/\/+$/, "") + `/page/${page}/`;
-    }
+    if (url.searchParams.has("s")) url.searchParams.set("paged", String(page));
+    else url.pathname = url.pathname.replace(/\/+$/, "") + `/page/${page}/`;
   }
   return url.toString();
 }
@@ -58,55 +39,62 @@ async function fetchHtml(url: string, context: ProviderContext, signal?: AbortSi
   return typeof response.data === "string" ? response.data : String(response.data || "");
 }
 
-function parsePosts(html: string, context: ProviderContext, baseUrl: string): Post[] {
+function cardImage(card: any, baseUrl: string): string {
+  const node = card.find("img.wp-post-image, .movie-card-image img, img").first();
+  const raw =
+    node.attr("data-src") ||
+    node.attr("data-lazy-src") ||
+    node.attr("data-original") ||
+    node.attr("src") ||
+    "";
+  return safeHttpUrl(raw, baseUrl);
+}
+
+/** Parse CineFreak's current .movie-card listing markup. */
+export function parsePosts(html: string, context: ProviderContext, baseUrl: string): Post[] {
   const $ = context.cheerio.load(html);
   const results: Post[] = [];
   const seen: Record<string, boolean> = {};
-  const selectors = "article, .post-item, .post-card, .movie-item, .film-item, .item, .entry, .bs, .flw-item, .animepost";
 
   const add = (card: any) => {
-    const imageNode = card.find("img").first();
-    const titleAnchor = card.find(".entry-title a, .post-title a, h1 a, h2 a, h3 a, h4 a, h5 a, .title a, a[title]").first();
-    const imageAnchor = imageNode.closest("a[href]");
-    const anyAnchor = card.find("a[href]").first();
-    const anchor = titleAnchor.length ? titleAnchor : (imageAnchor.length ? imageAnchor : anyAnchor);
-    if (!anchor || !anchor.length) return;
+    const href = safeHttpUrl(card.attr("href"), baseUrl);
+    if (!href || !isCineFreakPage(href) || seen[href]) return;
+    let pathname = "";
+    try {
+      pathname = new URL(href).pathname.toLowerCase();
+    } catch (_error) {
+      return;
+    }
+    if (/^\/(category|tag|author|page|wp-|feed|genre|collection|ott|collection)(\/|$)/.test(pathname)) return;
+    if (pathname === "/" || pathname === "") return;
 
-    const href = safeUrl(anchor.attr("href"), baseUrl);
-    if (!href || !isCineFreakPage(href)) return;
-    const pathname = new URL(href).pathname.toLowerCase();
-    if (/^\/(category|tag|author|page|wp-|feed)(\/|$)/.test(pathname)) return;
+    const title =
+      cleanText(card.find("h3.movie-card-title, .movie-card-title, h3, h2").first().text()) ||
+      cleanText(card.attr("aria-label")) ||
+      cleanText(card.find("img[alt]").first().attr("alt"));
+    if (!title || title.length < 2) return;
 
-    const heading = card.find("h1, h2, h3, h4, h5, .entry-title, .post-title, .title").first();
-    const title = cleanText(anchor.attr("title") || heading.text() || anchor.text() || imageNode.attr("alt"));
-    if (!title || title.length < 3 || /^(watch|view|read more|download)$/i.test(title)) return;
-    if (seen[href]) return;
-
-    let image = cleanText(
-      imageNode.attr("data-src") || imageNode.attr("data-lazy-src") || imageNode.attr("data-original") || imageNode.attr("src") || ""
-    );
-    if (!image && imageNode.attr("srcset")) image = String(imageNode.attr("srcset")).split(",")[0].trim().split(/\s+/)[0];
-    image = safeUrl(image, baseUrl) || FALLBACK_IMAGE;
+    const tags: string[] = [];
+    card.find(".movie-card-format, .quality-badges span").each((_index: number, element: any) => {
+      const value = cleanText($(element).text());
+      if (value && tags.indexOf(value) < 0 && tags.length < 4) tags.push(value);
+    });
 
     seen[href] = true;
-    results.push({ title, link: href, image });
+    results.push({ title, link: href, image: cardImage(card, baseUrl), tag: tags.join(" · ") });
   };
 
-  $(selectors).each((_index: number, element: any) => add($(element)));
+  $("a.movie-card, article a.movie-card, .movie-card").each((_index: number, element: any) => {
+    const node = $(element);
+    add(node.is("a") ? node : node.find("a[href]").first());
+  });
 
-  // Some pages use a custom card layout rather than <article> elements.
-  if (results.length === 0) {
+  // Fallback for any theme variant that renders plain article/post links.
+  if (!results.length) {
     $("main a[href], #content a[href], .site-main a[href]").each((_index: number, element: any) => {
       const anchor = $(element);
-      const href = safeUrl(anchor.attr("href"), baseUrl);
-      if (!href || !isCineFreakPage(href) || seen[href]) return;
-      const imageNode = anchor.find("img").first();
-      if (!imageNode.length) return;
-      const title = cleanText(anchor.attr("title") || imageNode.attr("alt") || anchor.text());
-      if (!title || title.length < 3) return;
-      const image = safeUrl(imageNode.attr("data-src") || imageNode.attr("data-lazy-src") || imageNode.attr("src"), baseUrl) || FALLBACK_IMAGE;
-      seen[href] = true;
-      results.push({ title, link: href, image });
+      if (anchor.find("img").first().length === 0) return;
+      add(anchor);
     });
   }
 
