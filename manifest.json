@@ -132,12 +132,12 @@
   {
     "display_name": "Hindi Anime",
     "value": "hindi-anime",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/hindi-anime.svg",
     "type": "anime",
-    "hasSettings": false,
-    "disabled": true,
-    "note": "Disabled: hindi-anime.com renders its whole catalogue and player client-side (a Next.js streaming shell) and exposes no server-rendered data or public API, so there is nothing a provider can read. Shipped disabled rather than faking an integration."
+    "hasSettings": true,
+    "disabled": false,
+    "description": "Hindi/Tamil/Telugu-dubbed anime (Next.js App Router). The listing routes (/latest, /popular, /movies, /genre/<slug>) and the anime detail page are server-rendered and scraped directly; search reads the site sitemap because the site's own /search page is client-rendered. Episode links come from the server-rendered detail page. Playback loads from a separate cloud host with no plain media URL, so no stream is offered and the source page opens through the Web action."
   },
   {
     "display_name": "HentaiCinema",
