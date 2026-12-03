@@ -1,10 +1,8 @@
-// The filters map 1:1 onto array keys the site publishes in /api/series.json.
+// The filters map 1:1 onto the two arrays the site publishes in
+// /api/catalog.json. "latest" is handled by the listing module as "no filter".
 export const catalog = [
-  { title: "Latest Episodes", filter: "latestEpisodes" },
-  { title: "All Time Popular", filter: "topAiring" },
-  { title: "Most Popular", filter: "mostPopular" },
-  { title: "Completed Series", filter: "completedSeries" },
-  { title: "Anime Movies", filter: "latestMovies" },
+  { title: "All Series", filter: "series" },
+  { title: "Latest Movies", filter: "movies" },
 ];
 
 export const genres = [];
