@@ -14,6 +14,7 @@ packages, no Node built-ins, and no framework APIs beyond the interfaces in
 | --- | --- |
 | **Four anime providers added** | HindiAnime (public JSON API), HindiDubAnime (WordPress `kiranime` scrape), AnimixStream (fully server-rendered scrape) and AnimaHD (WordPress REST API). Each ships a settings schema and a distinct SVG logo. |
 | **Three disabled stubs added** | Hindi Anime, HentaiCinema and The OG Pirate Bot are shipped `disabled` with an honest `note`, because their content cannot be read reliably (client-only rendering / adult scope). They return no data — never a fake integration. |
+| **Four providers removed** | CineFreak (`cinefreak`), ToonStream (`toonstream`), AniList (`anilist`) and Anime-Planet (`animeplanet`) are deleted from `providers/`, `dist/`, `assets/providers/`, `manifest.json`, the docs and their tests. |
 | **Non-playable "webview" stream type removed** | Several adapters used to return a `type: "webview"` stream entry. Vega hands every `getStream()` link to Media3/ExoPlayer, which fails on a non-media URL (`ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED`). Providers now return `[]` when a site exposes no plain media URL, which renders the app's normal "No Streams Available" state, and the source page stays reachable through the Info screen's **Web** action (`Info.webUrl`). |
 
 ### Earlier work carried in this release
@@ -24,7 +25,6 @@ packages, no Node built-ins, and no framework APIs beyond the interfaces in
 | **Provider discovery fixed** | Every functional entry was previously `"disabled": true`, and the Provider Manager filters those out, so the list appeared empty. Working providers are now enabled. |
 | **Logos fixed** | Every `icon` is an absolute jsDelivr URL pointing at a real file in `assets/providers/`. |
 | **Stale `dist/` fixed** | `dist/` is rebuilt from `providers/` by CI and validated in the same run. |
-| **CineFreak and ToonStream repaired** | Both adapters were rewritten against the markup the live sites actually serve. |
 | **CI added** | `.github/workflows/build.yml` runs install → typecheck → lint → manifest validation → build → dist validation → asset validation → tests → ZIP packaging, and publishes the release on a `main` push. |
 
 ## Providers
@@ -32,10 +32,6 @@ packages, no Node built-ins, and no framework APIs beyond the interfaces in
 | Provider | ID | Enabled | Kind | Playback |
 | --- | --- | --- | --- | --- |
 | AniKoto | `anikoto` | yes | anime streaming site | direct MP4/HLS via the site's own signed server chain |
-| Anime-Planet | `animeplanet` | yes | anime metadata database | none by design (metadata reference only) |
-| AniList | `anilist` | yes | anime metadata (GraphQL) | none by design (metadata reference only) |
-| CineFreak | `cinefreak` | yes | movies / series / anime | user-mediated — player is Cloudflare-gated |
-| ToonStream | `toonstream` | yes | anime / cartoons | user-mediated — player is built by page JS |
 | HindiAnime | `hindianime` | yes | Hindi-dubbed anime catalogue | none — metadata only; source page via the Web action |
 | HindiDubAnime | `hindidubanime` | yes | Hindi-dubbed anime | none — episode player payload is obfuscated; source page via the Web action |
 | AnimixStream | `animixstream` | yes | Hindi-dub anime streaming | only where a plain MP4/HLS URL is exposed, else none |
