@@ -64,7 +64,7 @@ async function ajaxJson(
  *   /ajax/server?get=<linkId>                 -> { result: { url } }
  *
  * Only plain MP4/HLS links are used. Encrypted player payloads are not
- * decrypted by this adapter; those fall through to the in-app WebView.
+ * decrypted by this adapter; those simply yield no playable stream.
  */
 async function resolveServers(
   pageUrl: string,
@@ -194,12 +194,10 @@ export const getStream = async function ({
     });
   }
 
-  return [
-    {
-      server: PROVIDER_NAME + " WebView",
-      link: pageUrl,
-      type: "webview",
-      tag: "No direct MP4/HLS URL was exposed. Continue in the source page; encrypted player payloads are not decrypted by this adapter.",
-    },
-  ];
+  // No direct MP4/HLS URL was exposed and encrypted player payloads are not
+  // decrypted by this adapter, so nothing playable can be returned. Returning
+  // [] yields the app's graceful empty state; the source page stays reachable
+  // through Info.webUrl. A `type: "webview"` entry would be handed to
+  // Media3/ExoPlayer and fail with ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED.
+  return [];
 };
