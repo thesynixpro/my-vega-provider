@@ -117,7 +117,7 @@
     "type": "anime",
     "hasSettings": true,
     "disabled": false,
-    "description": "Anime streaming site (Hindi dub). Catalogue, search, details and the full episode grid are server-rendered and scraped from the live site. Only a plainly exposed MP4/HLS URL is played; the site's player loads a third-party obfuscated bundle and exposes none, so playback usually returns the empty state. The site has announced a shutdown in December 2026."
+    "description": "Anime streaming site (Hindi dub). Catalogue, search, details and the full episode grid are server-rendered and scraped from the live site. Only a plainly exposed MP4/HLS URL is played; the site's player loads a third-party obfuscated bundle and exposes none, so playback usually returns the empty state. The site shuts down on 10 December 2026."
   },
   {
     "display_name": "AnimaHD",
