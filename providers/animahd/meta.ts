@@ -87,9 +87,10 @@ export const getMeta = async function ({
       tags: tags,
       cast: [],
       rating: clean(post._mal_cached_score),
-      // Metadata only: the post page exposes no plain media URL, so there is no
-      // Play action. The page opens through `webUrl`.
-      linkList: [],
+      // The post page carries the full per-season episode list. Playback itself
+      // resolves through the third-party player, which this adapter does not
+      // decode, so the stream stage yields nothing rather than a fake URL.
+      linkList: [{ title: "Episodes", episodesLink: pageUrl }],
       webUrl: pageUrl,
     };
   } catch (_error) {
