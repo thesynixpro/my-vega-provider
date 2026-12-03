@@ -1,23 +1,11 @@
 import type { ProviderContext, Info } from "../types";
 import { clean, absUrl, isHost, readRestSettings, getJson } from "../wpRest";
+import { allItems, isSeries, CatalogItem } from "./sections";
 
 const PROVIDER_NAME = "HindiAnime";
 const DEFAULT_BASE = "https://www.hindianime.site";
 const HOST = "hindianime.site";
-
-interface Item {
-  title?: string;
-  link?: string;
-  id?: string;
-  poster?: string;
-  backdrop?: string;
-  banner?: string;
-  overview?: string;
-  genres?: string[];
-  type?: string;
-  year?: string;
-  rating?: unknown;
-}
+const API_PATH = "/api/catalog.json";
 
 function param(url: string, name: string): string {
   try {
@@ -27,18 +15,28 @@ function param(url: string, name: string): string {
   }
 }
 
-function findItem(data: any, rawLink: string, title: string): Item | null {
-  const sections = ["latestEpisodes", "topAiring", "mostPopular", "completedSeries", "latestMovies", "series", "movies"];
-  const wantTitle = clean(title).toLowerCase();
-  for (let s = 0; s < sections.length; s += 1) {
-    const value = data ? data[sections[s]] : undefined;
-    if (!Array.isArray(value)) continue;
-    for (let i = 0; i < value.length; i += 1) {
-      const item = value[i] as Item;
-      const link = String(item.link || "");
-      const id = String(item.id || "");
-      if (rawLink && (link === rawLink || id === rawLink)) return item;
-      if (!rawLink && wantTitle && clean(item.title).toLowerCase() === wantTitle) return item;
+/**
+ * Locate the catalogue entry a detail route points at. The card put the item's
+ * own third-party link in `?link=` and its title in `?title=`; the id is used as
+ * a secondary key because a few entries ship without a third-party link.
+ */
+function findItem(data: any, rawLink: string, rawTitle: string): CatalogItem | null {
+  const wanted = [
+    decodeURIComponent(String(rawLink || "")),
+    decodeURIComponent(String(rawTitle || "")),
+  ].filter((value, index, list) => Boolean(value) && list.indexOf(value) === index);
+  if (!wanted.length) return null;
+
+  const items = allItems(data);
+  for (let i = 0; i < items.length; i += 1) {
+    const item = items[i];
+    const keys = [String(item.link || ""), String(item.id || ""), clean(item.title)];
+    for (let k = 0; k < keys.length; k += 1) {
+      const key = keys[k];
+      if (!key) continue;
+      for (let w = 0; w < wanted.length; w += 1) {
+        if (key === wanted[w] || decodeURIComponent(key) === wanted[w]) return item;
+      }
     }
   }
   return null;
@@ -76,7 +74,7 @@ export const getMeta = async function ({
 
   const rawLink = param(pageUrl, "link");
   try {
-    const data = await getJson(providerContext, settings.baseUrl + "/api/series.json", settings.timeoutMs);
+    const data = await getJson(providerContext, settings.baseUrl + API_PATH, settings.timeoutMs);
     const item = findItem(data, rawLink, rawTitle);
     if (!item) return fallback;
 
@@ -87,6 +85,12 @@ export const getMeta = async function ({
       if (value && tags.indexOf(value) < 0) tags.push(value);
     });
     if (item.type) tags.push(String(item.type).toUpperCase());
+    if (isSeries(item)) {
+      const seasons = Number(item.seasonsCount) || 0;
+      const episodes = Number(item.totalEpisodes) || 0;
+      if (seasons > 1) tags.push(seasons + " seasons");
+      if (episodes) tags.push(episodes + " eps");
+    }
     if (item.year) tags.push(String(item.year));
 
     return {
@@ -95,7 +99,7 @@ export const getMeta = async function ({
       poster: String(item.poster || image),
       synopsis: clean(item.overview).slice(0, 2000),
       imdbId: "",
-      type: String(item.type || "").toLowerCase() === "movie" ? "movie" : "series",
+      type: isSeries(item) ? "series" : "movie",
       tags: tags,
       cast: [],
       rating: item.rating ? String(item.rating) : "",
