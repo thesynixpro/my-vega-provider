@@ -127,6 +127,30 @@ the source page stays reachable through the Info screen's **Web** action
 still assert it; those modules and tests were deliberately left untouched by
 this change.
 
+## The provider self-test: why these four stop at the Streams stage
+
+The Vega app's provider self-test (`testProvider`) walks catalog -> posts ->
+metadata -> episodes -> streams and requires two things a metadata-only source
+cannot supply: a non-empty `linkList` **and** at least one returned stream. A
+provider that only browses therefore fails the test even when every browsing
+stage is correct.
+
+For the four providers fixed in this release, that is exactly what happens:
+
+| Provider | Reaches past | Stops at | Why |
+| --- | --- | --- | --- |
+| HindiAnime (`hindianime`) | catalog, posts, metadata | playback | `getMeta` returns no `linkList`; its only playable link is a `streamtape.com` shortener this adapter never resolves |
+| HindiDubAnime (`hindidubanime`) | catalog, posts, metadata, episodes | streams | episode pages embed an obfuscated third-party `jwplayer` host with no plain media URL |
+| AnimixStream (`animixstream`) | catalog, posts, metadata, episodes | streams | the watch page loads an `abysscdn.com` iframe and exposes no plain MP4/HLS URL |
+| AnimaHD (`animahd`) | catalog, posts, metadata, episodes | streams | playback resolves through a third-party player page (Google-Drive file ids) with no plain media URL |
+
+This is accepted and documented rather than worked around. Asked for a stream,
+these providers return `[]`, which renders the app's normal "No Streams
+Available" state, and the source page stays reachable through the Info screen's
+**Web** action. They are **not** made to pass by emitting a non-media
+`type: "webview"` stream: the player would hand it to Media3/ExoPlayer and fail
+(see the previous section).
+
 ## Priority anime sites that could not be integrated
 
 Each was checked before being dropped. None were added as fake entries.
