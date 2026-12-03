@@ -138,11 +138,12 @@ named by `.github/release-notes-v3.0.1.md`.
 | Field | Value |
 | --- | --- |
 | Workflow | `Build, validate and package providers` (`.github/workflows/build.yml`) |
-| Run | pending final confirmation (see below) |
-| Result | to be confirmed after the final commit |
+| Run | [#124](https://github.com/thesynixpro/my-vega-provider/actions/runs/47020271529) |
+| Commit | `0ea9a5f` |
+| Result | **success** — all 16 steps green, including archive packaging and release publish |
+| Steps | install, typecheck, lint, manifest, build, dist, assets, tests, archive, artifact, release |
 
-The verification result for this release is recorded in
-[`docs/PROVIDER-STATUS.md`](docs/PROVIDER-STATUS.md) once the run completes.
+Run #106 on this branch had failed at typecheck because the three disabled stubs declared a `Promise<...>` return type on non-`async` functions; that is fixed and the disabled-provider contract tests were added. Per-provider verification states and limitations are in [`docs/PROVIDER-STATUS.md`](docs/PROVIDER-STATUS.md).
 
 ## Legal and content notice
 
