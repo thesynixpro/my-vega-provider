@@ -4,9 +4,17 @@ import { clean, absUrl, isHost, readRestSettings, getHtml } from "../wpRest";
 const DEFAULT_BASE = "https://hindidubanime.com";
 const HOST = "hindidubanime.com";
 
+/**
+ * The kiranime theme names every episode route `/watch/<slug>-episode-<n>/`.
+ * Read the number from that suffix first; it is the only numbering the site
+ * itself guarantees.
+ */
 function episodeNumber(value: string): number {
-  const match = String(value || "").match(/(\d+)/);
-  return match ? Number(match[1]) : 0;
+  const href = String(value || "");
+  const fromHref = href.match(/episode[-\s]*(\d+)/i);
+  if (fromHref) return Number(fromHref[1]);
+  const fromText = clean(href).match(/(\d+)/);
+  return fromText ? Number(fromText[1]) : 0;
 }
 
 export const getEpisodes = async function ({
@@ -27,28 +35,53 @@ export const getEpisodes = async function ({
     const episodes: EpisodeLink[] = [];
     const seen: Record<string, boolean> = {};
 
-    $(".episode-list-display-box.episode-list-item, a.episode-list-item").each((_index: number, element: any) => {
-      const node = $(element);
-      const href = absUrl(node.attr("href"), pageUrl);
-      if (!href || !isHost(href, HOST) || seen[href]) return;
-      const titleText = clean(node.find(".episode-list-item-title").text());
-      const numText = clean(node.attr("data-episode-search-query")) || clean(node.find(".episode-list-item-number").text());
-      const num = episodeNumber(numText);
-      const title = titleText || (num ? "Episode " + num : "Episode");
-      seen[href] = true;
-      episodes.push({ title: title, link: href });
-    });
+    const add = (href: string, titleText: string) => {
+      const resolved = absUrl(href, pageUrl);
+      if (!resolved || !isHost(resolved, HOST) || seen[resolved]) return;
+      if (!/\/watch\/[^/?#]+/i.test(resolved)) return;
+      const num = episodeNumber(resolved);
+      const raw = clean(titleText);
+      // The anchor's title/text is the long form ("Overgeared ... Episode 10")
+      // while the slide visibly shows "Episode 10"; keep the short label.
+      const labelled = raw.match(/episode\s*(\d+)/i);
+      const title = labelled ? "Episode " + labelled[1] : raw || (num ? "Episode " + num : "Episode");
+      seen[resolved] = true;
+      episodes.push({ title: title, link: resolved });
+    };
 
-    episodes.sort((a, b) => episodeNumber(a.title) - episodeNumber(b.title));
-    if (episodes.length) return episodes;
+    // Current markup: the episode swiper renders one <a>/slide per episode,
+    // newest first, each carrying the episode title in its `title` attribute.
+    $(".swiper-episode-anime .swiper-slide > a[href], .swiper-episode-anime a[href]").each(
+      (_index: number, element: any) => {
+        const node = $(element);
+        add(node.attr("href") || "", node.attr("title") || node.find("[class*='episode'], [class*='title']").first().text() || node.text());
+      },
+    );
 
-    // Fall back to the page's own previous/next episode navigation.
-    $(".episode-navigation a[href]").each((_index: number, element: any) => {
-      const href = absUrl($(element).attr("href"), pageUrl);
-      if (!href || !isHost(href, HOST) || seen[href]) return;
-      seen[href] = true;
-      episodes.push({ title: clean($(element).text()) || "Episode", link: href });
-    });
+    // Older/mirror markup: the theme can still render a plain episode list, or
+    // just the "Episodes" heading followed by the same /watch/ anchors.
+    if (!episodes.length) {
+      $("a[href]").each((_index: number, element: any) => {
+        const node = $(element);
+        const href = String(node.attr("href") || "");
+        if (!/\/watch\/[^/?#]*episode[-\s]*\d+/i.test(href)) return;
+        add(href, node.attr("title") || node.text());
+      });
+    }
+
+    if (!episodes.length) {
+      const heading = $("h1, h2, h3").filter((_index: number, element: any) =>
+        /episode/i.test(clean($(element).text())),
+      );
+      heading
+        .nextAll()
+        .find("a[href]")
+        .each((_index: number, element: any) => {
+          add($(element).attr("href") || "", $(element).attr("title") || $(element).text());
+        });
+    }
+
+    episodes.sort((a, b) => episodeNumber(a.link) - episodeNumber(b.link));
     return episodes;
   } catch (_error) {
     return [];
