@@ -1,11 +1,14 @@
-// Contract tests for the three providers shipped disabled in v3.0.1:
-//   hindi-anime.com   (client-rendered Next.js shell)
-//   hentaicinema.com  (adult site, out of scope)
+// Contract tests for the two providers shipped disabled in v3.0.1:
+//   hentaicinema.com      (adult site, out of scope)
 //   theogpiratebot.online (client-only SPA)
 //
 // These adapters exist so the intent is documented, but they must never emit
 // data, a stream, or a non-media "webview" entry. Each one is asserted to fail
 // closed both with and without a sandbox context.
+//
+// (hindi-anime.com was shipped disabled in earlier drafts of v3.0.1 too, but its
+// listings and detail page turned out to be server-rendered, so it is now a real
+// adapter covered by tests/hindi-anime.test.js instead of this disabled set.)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -40,11 +43,6 @@ function makeContext() {
 }
 
 const DISABLED = [
-  {
-    value: "hindi-anime",
-    home: "https://hindi-anime.com",
-    detail: "https://hindi-anime.com/watch/some-slug/ep-1-1",
-  },
   {
     value: "hentaicinema",
     home: "https://hentaicinema.com",
