@@ -2,7 +2,7 @@ import type { ProviderContext, Info } from "../types";
 
 const BASE = "https://theogpiratebot.online";
 
-export function getMeta({ link }: {
+export async function getMeta({ link }: {
   link: string;
   provider: string;
   providerContext: ProviderContext;
