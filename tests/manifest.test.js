@@ -7,6 +7,7 @@ const root = path.join(__dirname, "..");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
 
 const REMOVED_YOUTUBE = ["museasia", "museindia", "anioneasia", "anioneindia", "tmsanime", "gundaminfo", "toeianimation"];
+const REMOVED_V301 = ["cinefreak", "toonstream", "anilist", "animeplanet"];
 
 test("manifest is a non-empty JSON array with a resolvable shape", () => {
   assert.ok(Array.isArray(manifest));
@@ -54,9 +55,16 @@ test("all seven YouTube providers are gone and cannot reappear", () => {
 
 test("the reviewed catalogue is enabled and free of broken duplicates", () => {
   const byValue = new Map(manifest.map((entry) => [entry.value, entry]));
-  for (const id of ["anilist", "anikoto", "animeplanet", "cinefreak", "toonstream"]) {
+
+  for (const id of ["anikoto", "hindianime", "hindidubanime", "animixstream", "animahd"]) {
     assert.ok(byValue.has(id), `${id} is missing`);
-    assert.equal(byValue.get(id).disabled, false, `${id} must be enabled in v3.0.0`);
+    assert.equal(byValue.get(id).disabled, false, `${id} must be enabled in v3.0.1`);
+  }
+
+  // The four providers removed in v3.0.1 must not reappear in the manifest or on disk.
+  for (const id of REMOVED_V301) {
+    assert.ok(!byValue.has(id), `${id} was removed in v3.0.1 and must not return`);
+    assert.ok(!fs.existsSync(path.join(root, "providers", id)), `providers/${id} still exists`);
   }
 
   const icons = manifest.map((entry) => entry.icon);
