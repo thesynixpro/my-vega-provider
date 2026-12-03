@@ -6,7 +6,7 @@ import type { ProviderContext, Post } from "../types";
  * no server-rendered catalogue a provider can read. This adapter is shipped
  * disabled and returns [] rather than synthesising results.
  */
-export function getPosts(_params: {
+export async function getPosts(_params: {
   filter: string;
   page: number;
   providerValue: string;
@@ -16,7 +16,7 @@ export function getPosts(_params: {
   return [];
 }
 
-export function getSearchPosts(_params: {
+export async function getSearchPosts(_params: {
   searchQuery: string;
   page: number;
   providerValue: string;
