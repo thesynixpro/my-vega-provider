@@ -1,83 +1,62 @@
 import type { ProviderContext, Post } from "../types";
 import { clean, readRestSettings, getJson } from "../wpRest";
+import { allItems, isSeries, CatalogItem } from "./sections";
 
 const PROVIDER_ID = "hindianime";
 const DEFAULT_BASE = "https://www.hindianime.site";
 const HOST = "hindianime.site";
-
-/** Section keys published as arrays by the site's /api/series.json. */
-const SECTIONS: string[] = ["latestEpisodes", "topAiring", "mostPopular", "completedSeries", "latestMovies"];
-
-interface Item {
-  title?: string;
-  link?: string;
-  id?: string;
-  poster?: string;
-  backdrop?: string;
-  type?: string;
-  year?: string;
-  rating?: unknown;
-  episodes?: number;
-  totalEpisodes?: number;
-  status?: string;
-}
+const API_PATH = "/api/catalog.json";
 
 /**
  * The site stores each title's own link on a third-party host. The provider
  * never follows that host; instead the card points at the site's own detail
  * route and passes the original link through as a query parameter, exactly as
- * the site's SPA does.
+ * the site's SPA does (detail.html?v=26&link=...&title=...).
  */
-export function detailUrl(base: string, item: Item): string {
+export function detailUrl(base: string, item: CatalogItem): string {
   const raw = item && (item.link || item.id) ? String(item.link || item.id) : "";
   const title = item && item.title ? String(item.title) : "";
-  return (
-    base +
-    "/detail.html?link=" +
-    encodeURIComponent(raw) +
-    "&title=" +
-    encodeURIComponent(title)
-  );
+  return base + "/detail.html?link=" + encodeURIComponent(raw) + "&title=" + encodeURIComponent(title);
 }
 
-function tagOf(item: Item): string {
+function tagOf(item: CatalogItem): string {
   const parts: string[] = [];
   if (item.type) parts.push(String(item.type).toUpperCase());
-  const episodes = item.episodes || item.totalEpisodes;
-  if (episodes) parts.push(episodes + " eps");
+  if (isSeries(item)) {
+    const episodes = Number(item.totalEpisodes) || 0;
+    const seasons = Number(item.seasonsCount) || 0;
+    if (seasons > 1) parts.push(seasons + " seasons");
+    if (episodes) parts.push(episodes + " eps");
+  }
   if (item.year) parts.push(String(item.year));
-  if (item.status) parts.push(String(item.status));
   return parts.join(" · ");
 }
 
-function toPost(base: string, item: Item): Post {
+function toPost(base: string, item: CatalogItem): Post {
   return {
     title: clean(item.title),
     link: detailUrl(base, item),
-    image: String(item.poster || item.backdrop || ""),
+    image: String(item.poster || item.backdrop || item.banner || ""),
     provider: PROVIDER_ID,
     tag: tagOf(item),
   };
 }
 
-function collectItems(data: any, key: string): Item[] {
-  const value = data ? data[key] : undefined;
-  return Array.isArray(value) ? (value as Item[]) : [];
-}
-
-function allItems(data: any): Item[] {
-  const out: Item[] = [];
-  const seen: Record<string, boolean> = {};
-  const push = (item: Item) => {
-    const id = String(item.link || item.id || item.title || "");
-    if (!id || seen[id]) return;
-    seen[id] = true;
-    out.push(item);
-  };
-  SECTIONS.forEach((key) => collectItems(data, key).forEach(push));
-  collectItems(data, "series").forEach(push);
-  collectItems(data, "movies").forEach(push);
-  return out;
+/**
+ * Resolve a catalogue filter to the published array it names. An empty value or
+ * one the endpoint does not publish (for example a stale filter left in an
+ * installed copy) falls back to the full catalogue rather than returning [].
+ */
+function itemsFor(data: any, filter: string): CatalogItem[] {
+  const key = String(filter || "")
+    .replace(/^\/+/, "")
+    .toLowerCase();
+  const source = data || {};
+  if (key === "movies" && Array.isArray(source.movies)) return source.movies as CatalogItem[];
+  if ((key === "series" || key === "latest") && Array.isArray(source.series)) {
+    return source.series as CatalogItem[];
+  }
+  return allItems(data);
 }
 
 export const getPosts = async function ({
@@ -93,10 +72,9 @@ export const getPosts = async function ({
 }): Promise<Post[]> {
   if (!providerContext) return [];
   const settings = await readRestSettings(providerContext, DEFAULT_BASE, HOST);
-  const key = SECTIONS.indexOf(filter) >= 0 ? filter : "latestEpisodes";
   try {
-    const data = await getJson(providerContext, settings.baseUrl + "/api/series.json", settings.timeoutMs);
-    const items = collectItems(data, key);
+    const data = await getJson(providerContext, settings.baseUrl + API_PATH, settings.timeoutMs);
+    const items = itemsFor(data, filter);
     const current = Math.max(1, Math.floor(Number(page) || 1));
     const perPage = 30;
     return items
@@ -122,7 +100,7 @@ export const getSearchPosts = async function ({
   if (!query || !providerContext) return [];
   const settings = await readRestSettings(providerContext, DEFAULT_BASE, HOST);
   try {
-    const data = await getJson(providerContext, settings.baseUrl + "/api/series.json", settings.timeoutMs);
+    const data = await getJson(providerContext, settings.baseUrl + API_PATH, settings.timeoutMs);
     return allItems(data)
       .filter((item) => clean(item.title).toLowerCase().indexOf(query) !== -1)
       .slice(0, 60)
