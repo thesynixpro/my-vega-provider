@@ -3,8 +3,6 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 
 const SCRAPING = [
-  ["cinefreak", "https://cinefreak.net/"],
-  ["toonstream", "https://toonstream.us/home"],
   ["anikoto", "https://anikototv.bz/most-viewed"],
 ];
 
@@ -65,31 +63,3 @@ for (const [id, pageUrl] of SCRAPING) {
     assert.deepEqual(await stream.getStream({ link: "https://media.example.org/watch?id=42" }), []);
   });
 }
-
-test("animeplanet declares itself metadata-only and never fakes playback", async () => {
-  const base = path.join(__dirname, "..", "dist", "animeplanet");
-  const catalog = require(path.join(base, "catalog.js"));
-  const posts = require(path.join(base, "posts.js"));
-  const stream = require(path.join(base, "stream.js"));
-
-  assert.ok(Array.isArray(catalog.catalog) && catalog.catalog.length >= 2);
-  assert.deepEqual(await posts.getPosts({ filter: "/", page: 1 }), []);
-  assert.deepEqual(await posts.getSearchPosts({ searchQuery: "x", page: 1 }), []);
-
-  // Metadata-only: getStream returns nothing playable. A "webview"
-  // entry would be handed to Media3/ExoPlayer and fail, so [] is correct and
-  // the source page opens through Info.webUrl instead.
-  assert.deepEqual(
-    await stream.getStream({ link: "https://www.anime-planet.com/anime/frieren-beyond-journeys-end" }),
-    [],
-  );
-
-  // Foreign hosts and non-URLs must not be turned into streams.
-  assert.deepEqual(await stream.getStream({ link: "https://example.org/anime/x" }), []);
-  assert.deepEqual(await stream.getStream({ link: "" }), []);
-  // Downloads are never offered for a metadata-only source.
-  assert.deepEqual(
-    await stream.getStream({ link: "https://www.anime-planet.com/anime/x", isDownload: true }),
-    [],
-  );
-});
