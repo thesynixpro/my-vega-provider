@@ -40,53 +40,51 @@ function makeContext(jsonByUrl) {
 
 const BASE = "https://www.hindianime.site";
 
-// Trimmed from the live /api/series.json: only the fields the parser reads.
-const SERIES = {
-  latestEpisodes: [
+// Trimmed from the live /api/catalog.json: the two arrays the parser reads.
+const CATALOG = {
+  totalMovies: 1,
+  totalSeries: 1,
+  movies: [
     {
-      title: "Clevatess",
-      link: "https://watchanimeworld.one/series/clevatess/",
-      poster: "https://image.tmdb.org/t/p/w500/clevatess.jpg",
-      type: "series",
-      episode: 12,
-      rating: 7.6,
-      status: "Airing",
-    },
-  ],
-  topAiring: [
-    {
-      title: "Tamon's B-Side",
-      link: "https://watchanimeworld.one/series/tamon-s-b-side/",
-      poster: "https://image.tmdb.org/t/p/w500/tamon.jpg",
-      type: "series",
-      episodes: 18,
-    },
-  ],
-  mostPopular: [],
-  completedSeries: [],
-  latestMovies: [
-    {
+      id: "suzume-suzume-no-tojimari",
       title: "Suzume: Suzume no Tojimari",
       link: "https://watchanimeworld.one/movies/suzume-suzume-no-tojimari/",
       poster: "https://image.tmdb.org/t/p/w500/suzume.jpg",
+      year: "2024",
+      rating: 8.4,
       type: "movie",
       genres: ["Action", "Animation"],
       overview: "A journey across Japan to close the doors that let disaster through.",
     },
   ],
+  series: [
+    {
+      id: "clevatess",
+      title: "Clevatess",
+      link: "https://watchanimeworld.one/series/clevatess/",
+      poster: "https://image.tmdb.org/t/p/w500/clevatess.jpg",
+      year: "2024",
+      rating: 8.4,
+      type: "SERIES",
+      genres: ["Action", "Fantasy", "Animation"],
+      overview: "Watch Clevatess in Full HD 1080p with Multi-Audio.",
+      seasonsCount: 2,
+      totalEpisodes: 24,
+    },
+  ],
 };
 
-test("hindianime builds same-host detail links from the public JSON", async () => {
-  const { context, calls } = makeContext({ [`${BASE}/api/series.json`]: SERIES });
+test("hindianime builds same-host detail links from the public catalogue", async () => {
+  const { context, calls } = makeContext({ [`${BASE}/api/catalog.json`]: CATALOG });
   const posts = await load("hindianime", "posts").getPosts({
-    filter: "latestEpisodes",
+    filter: "series",
     page: 1,
     providerValue: "hindianime",
     signal: undefined,
     providerContext: context,
   });
 
-  assert.equal(calls.urls[0], `${BASE}/api/series.json`);
+  assert.equal(calls.urls[0], `${BASE}/api/catalog.json`);
   assert.equal(posts.length, 1);
   assert.equal(posts[0].title, "Clevatess");
   // The card points at the site's own detail route, never the third-party host.
@@ -96,8 +94,32 @@ test("hindianime builds same-host detail links from the public JSON", async () =
   assert.match(posts[0].tag, /SERIES/);
 });
 
+test("hindianime resolves the movies filter and any unknown filter to real posts", async () => {
+  const { context } = makeContext({ [`${BASE}/api/catalog.json`]: CATALOG });
+
+  const movies = await load("hindianime", "posts").getPosts({
+    filter: "movies",
+    page: 1,
+    providerValue: "hindianime",
+    signal: undefined,
+    providerContext: context,
+  });
+  assert.equal(movies.length, 1);
+  assert.equal(movies[0].title, "Suzume: Suzume no Tojimari");
+
+  // A stale filter left in an installed copy must not blank the listing.
+  const fallback = await load("hindianime", "posts").getPosts({
+    filter: "latestEpisodes",
+    page: 1,
+    providerValue: "hindianime",
+    signal: undefined,
+    providerContext: context,
+  });
+  assert.equal(fallback.length, 2);
+});
+
 test("hindianime search filters the published catalogue by title", async () => {
-  const { context } = makeContext({ [`${BASE}/api/series.json`]: SERIES });
+  const { context } = makeContext({ [`${BASE}/api/catalog.json`]: CATALOG });
   const posts = await load("hindianime", "posts").getSearchPosts({
     searchQuery: "suzume",
     page: 1,
@@ -110,7 +132,7 @@ test("hindianime search filters the published catalogue by title", async () => {
 });
 
 test("hindianime meta resolves through the detail route and stays metadata-only", async () => {
-  const { context } = makeContext({ [`${BASE}/api/series.json`]: SERIES });
+  const { context } = makeContext({ [`${BASE}/api/catalog.json`]: CATALOG });
   const link =
     `${BASE}/detail.html?link=` +
     encodeURIComponent("https://watchanimeworld.one/movies/suzume-suzume-no-tojimari/") +
