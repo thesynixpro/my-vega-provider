@@ -80,36 +80,6 @@
     "note": "Disabled: Crunchyroll's catalogue is DRM-protected and login-gated. This adapter does not bypass DRM or authentication and does not provide a verified playable stream."
   },
   {
-    "display_name": "CineFreak",
-    "value": "cinefreak",
-    "version": "1.4.1",
-    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/cinefreak.svg",
-    "type": "global",
-    "hasSettings": false,
-    "disabled": false,
-    "description": "Movies, web series and anime. Catalogue, search, details and episode listing are scraped from the live site. Playback is user-mediated because the site's player is Cloudflare Turnstile gated; Vega never bypasses that gate."
-  },
-  {
-    "display_name": "ToonStream",
-    "value": "toonstream",
-    "version": "1.4.1",
-    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/toonstream.svg",
-    "type": "global",
-    "hasSettings": false,
-    "disabled": false,
-    "description": "Anime, cartoons and region-language series. Catalogue, search, details and episode listing are scraped from the live site. Episode pages build their player with page JavaScript, so playback is offered through a user-operated WebView fallback."
-  },
-  {
-    "display_name": "AniList (Anime Catalog)",
-    "value": "anilist",
-    "version": "1.0.1",
-    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/anilist.svg",
-    "type": "global",
-    "hasSettings": false,
-    "disabled": false,
-    "description": "Public anime metadata, trending/popular catalog, genre browsing and search. Does not host episodes or provide video streams."
-  },
-  {
     "display_name": "AniKoto",
     "value": "anikoto",
     "version": "1.0.1",
@@ -118,16 +88,6 @@
     "hasSettings": true,
     "disabled": false,
     "description": "Anime streaming site. Server-rendered catalogue, search, details and episode listing; playback resolves direct MP4/HLS server links where the site exposes them. Sub/Dub badges are read from the site's own markup."
-  },
-  {
-    "display_name": "Anime-Planet",
-    "value": "animeplanet",
-    "version": "1.0.1",
-    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/animeplanet.svg",
-    "type": "global",
-    "hasSettings": false,
-    "disabled": false,
-    "description": "Metadata-only anime database: catalogue, search, details, genres and cast. Anime-Planet does not host or link a playable stream, so this adapter never fabricates one."
   },
   {
     "display_name": "HindiAnime",
