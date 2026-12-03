@@ -76,10 +76,13 @@ test("animeplanet declares itself metadata-only and never fakes playback", async
   assert.deepEqual(await posts.getPosts({ filter: "/", page: 1 }), []);
   assert.deepEqual(await posts.getSearchPosts({ searchQuery: "x", page: 1 }), []);
 
-  const reference = await stream.getStream({ link: "https://www.anime-planet.com/anime/frieren-beyond-journeys-end" });
-  assert.equal(reference.length, 1);
-  assert.equal(reference[0].type, "webview");
-  assert.match(reference[0].tag, /Metadata reference only/);
+  // Metadata-only: getStream returns nothing playable. A "webview"
+  // entry would be handed to Media3/ExoPlayer and fail, so [] is correct and
+  // the source page opens through Info.webUrl instead.
+  assert.deepEqual(
+    await stream.getStream({ link: "https://www.anime-planet.com/anime/frieren-beyond-journeys-end" }),
+    [],
+  );
 
   // Foreign hosts and non-URLs must not be turned into streams.
   assert.deepEqual(await stream.getStream({ link: "https://example.org/anime/x" }), []);
