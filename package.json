@@ -8,7 +8,7 @@
   "main": "index.js",
   "scripts": {
     "test": "node tests/test-providers.js",
-    "test:unit": "node --test tests/providers.test.js tests/provider-build-metadata.test.js tests/pornhub-listing.test.js tests/third-party-launchers.test.js tests/cinefreak-toonstream.test.js tests/anikoto.test.js tests/animeplanet.test.js tests/manifest.test.js",
+    "test:unit": "node --test tests/providers.test.js tests/provider-build-metadata.test.js tests/pornhub-listing.test.js tests/third-party-launchers.test.js tests/cinefreak-toonstream.test.js tests/anikoto.test.js tests/animeplanet.test.js tests/hindianime.test.js tests/hindidubanime.test.js tests/animixstream.test.js tests/animahd.test.js tests/new-providers.test.js tests/manifest.test.js",
     "test:provider": "node tests/test-provider.js",
     "typecheck": "tsc --noEmit",
     "lint": "node .github/scripts/lint-providers.js",
