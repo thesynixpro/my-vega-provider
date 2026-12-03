@@ -82,7 +82,7 @@
   {
     "display_name": "CineFreak",
     "value": "cinefreak",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/cinefreak.svg",
     "type": "global",
     "hasSettings": false,
@@ -92,7 +92,7 @@
   {
     "display_name": "ToonStream",
     "value": "toonstream",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/toonstream.svg",
     "type": "global",
     "hasSettings": false,
@@ -102,7 +102,7 @@
   {
     "display_name": "AniList (Anime Catalog)",
     "value": "anilist",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/anilist.svg",
     "type": "global",
     "hasSettings": false,
@@ -112,7 +112,7 @@
   {
     "display_name": "AniKoto",
     "value": "anikoto",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/anikoto.svg",
     "type": "anime",
     "hasSettings": true,
@@ -122,11 +122,81 @@
   {
     "display_name": "Anime-Planet",
     "value": "animeplanet",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/animeplanet.svg",
     "type": "global",
     "hasSettings": false,
     "disabled": false,
     "description": "Metadata-only anime database: catalogue, search, details, genres and cast. Anime-Planet does not host or link a playable stream, so this adapter never fabricates one."
+  },
+  {
+    "display_name": "HindiAnime",
+    "value": "hindianime",
+    "version": "1.0.0",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/hindianime.svg",
+    "type": "global",
+    "hasSettings": true,
+    "disabled": false,
+    "description": "Hindi-dubbed anime catalogue read from the site's own public JSON (/api/series.json). Metadata only: item links point at a third-party host this adapter never follows, and the streamtape shortener link it exposes is not resolved, so no stream is offered and the source detail page opens through the Web action."
+  },
+  {
+    "display_name": "HindiDubAnime",
+    "value": "hindidubanime",
+    "version": "1.0.0",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/hindidubanime.svg",
+    "type": "anime",
+    "hasSettings": true,
+    "disabled": false,
+    "description": "Hindi-dubbed anime site (WordPress kiranime theme). Catalogue, search, details and the inline episode list are scraped from the live site. Episode pages embed only a third-party jwplayer host with an obfuscated payload, so no stream is offered; the source page opens through the Web action."
+  },
+  {
+    "display_name": "AnimixStream",
+    "value": "animixstream",
+    "version": "1.0.0",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/animixstream.svg",
+    "type": "anime",
+    "hasSettings": true,
+    "disabled": false,
+    "description": "Anime streaming site (Hindi dub). Catalogue, search, details and the full episode grid are server-rendered and scraped from the live site. Only a plainly exposed MP4/HLS URL is played; the site's player loads a third-party obfuscated bundle and exposes none, so playback usually returns the empty state. The site has announced a shutdown in December 2026."
+  },
+  {
+    "display_name": "AnimaHD",
+    "value": "animahd",
+    "version": "1.0.0",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/animahd.svg",
+    "type": "anime",
+    "hasSettings": true,
+    "disabled": false,
+    "description": "Multi-audio anime site (WordPress vodi theme). Catalogue and search use the public WordPress REST API; details are read from the post. Metadata only: the pages expose no plain media URL, so no stream is offered."
+  },
+  {
+    "display_name": "Hindi Anime",
+    "value": "hindi-anime",
+    "version": "1.0.0",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/hindi-anime.svg",
+    "type": "anime",
+    "hasSettings": false,
+    "disabled": true,
+    "note": "Disabled: hindi-anime.com renders its whole catalogue and player client-side (a Next.js streaming shell) and exposes no server-rendered data or public API, so there is nothing a provider can read. Shipped disabled rather than faking an integration."
+  },
+  {
+    "display_name": "HentaiCinema",
+    "value": "hentaicinema",
+    "version": "1.0.0",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/hentaicinema.svg",
+    "type": "global",
+    "hasSettings": false,
+    "disabled": true,
+    "note": "Disabled by default: this is an adult site and is out of scope for this anime-focused collection. The adapter is preserved but disabled, matching the existing adult/tube entries."
+  },
+  {
+    "display_name": "The OG Pirate Bot",
+    "value": "theogpiratebot",
+    "version": "1.0.0",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/theogpiratebot.svg",
+    "type": "global",
+    "hasSettings": false,
+    "disabled": true,
+    "note": "Disabled: theogpiratebot.online is a client-only SPA whose documented API routes return the app shell rather than data, so no catalogue or metadata can be read. Shipped disabled instead of guessing an endpoint."
   }
 ]
