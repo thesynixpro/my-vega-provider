@@ -56,7 +56,7 @@ test("all seven YouTube providers are gone and cannot reappear", () => {
 test("the reviewed catalogue is enabled and free of broken duplicates", () => {
   const byValue = new Map(manifest.map((entry) => [entry.value, entry]));
 
-  for (const id of ["anikoto", "hindianime", "hindidubanime", "animixstream", "animahd"]) {
+  for (const id of ["anikoto", "hindianime", "hindidubanime", "animixstream", "animahd", "hindi-anime"]) {
     assert.ok(byValue.has(id), `${id} is missing`);
     assert.equal(byValue.get(id).disabled, false, `${id} must be enabled in v3.0.1`);
   }
