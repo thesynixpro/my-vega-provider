@@ -1,5 +1,5 @@
 import type { ProviderContext, Stream } from "../types";
-import { cleanText, getMediaType, extractDirectMediaUrls, streamsFromUrls, safeHttpUrl } from "../sitePlayback";
+import { getMediaType, extractDirectMediaUrls, streamsFromUrls, safeHttpUrl } from "../sitePlayback";
 import { isHost, readRestSettings, getHtml } from "../wpRest";
 
 const PROVIDER_NAME = "AnimixStream";
@@ -45,7 +45,6 @@ export const getStream = async function ({
   } catch (_error) {
     html = "";
   }
-  void cleanText;
 
   // The watch page builds its player with a third-party obfuscated bundle and
   // exposes no plain media URL. Only a genuinely open MP4/HLS URL is returned.
