@@ -57,8 +57,8 @@ const LIST_HTML = `<!doctype html><html><body>
 </div>
 </body></html>`;
 
-// Trimmed from the live /anime/<slug>/ page: metadata tags plus the inline
-// episode grid the theme renders server-side.
+// Trimmed from the live /anime/<slug>/ page: metadata tags plus the episode
+// swiper the kiranime theme renders server-side, newest episode first.
 const ANIME_HTML = `<!doctype html><html><head>
 <meta property="og:title" content="The Water Magician Season 1 Hindi Dubbed" />
 <meta property="og:image" content="https://hindidubanime.com/wp-content/uploads/the-water-magician.jpg" />
@@ -67,8 +67,10 @@ const ANIME_HTML = `<!doctype html><html><head>
 <a href="/genre/action/">Action</a>
 <a href="/genre/fantasy/">Fantasy</a>
 <span class="status_show"><span>Completed</span></span>
-<a class="episode-list-display-box episode-list-item" href="${BASE}/watch/the-water-magician-hindi-dubbed-episode-1/" data-episode-search-query="1"><span class="episode-list-item-number">1</span><span class="episode-list-item-title">Episode 1</span></a>
-<a class="episode-list-display-box episode-list-item" href="${BASE}/watch/the-water-magician-hindi-dubbed-episode-2/" data-episode-search-query="2"><span class="episode-list-item-number">2</span><span class="episode-list-item-title">Episode 2</span></a>
+<div class="swiper swiper-episode-anime" data-current-slider="episode-list"><div class="swiper-wrapper">
+  <div class="swiper-slide"><a href="${BASE}/watch/the-water-magician-hindi-dubbed-episode-10/" title="The Water Magician Hindi Dubbed Episode 10" class="w-full flex">Episode 10</a></div>
+  <div class="swiper-slide"><a href="${BASE}/watch/the-water-magician-hindi-dubbed-episode-2/" title="The Water Magician Hindi Dubbed Episode 2" class="w-full flex">Episode 2</a></div>
+</div></div>
 </body></html>`;
 
 test("hindidubanime listing merges the card title and image by link", async () => {
@@ -101,11 +103,11 @@ test("hindidubanime meta reads the real detail page and wires the episode parser
   assert.ok(info.linkList.some((item) => item.episodesLink === ANIME_URL));
 });
 
-test("hindidubanime episodes parse the inline episode grid in order", async () => {
+test("hindidubanime episodes parse the episode swiper in numeric order", async () => {
   const { context } = makeContext({ [ANIME_URL]: ANIME_HTML });
   const episodes = await load("hindidubanime", "episodes").getEpisodes({ url: ANIME_URL, providerContext: context });
-  assert.deepEqual(episodes.map((item) => item.title), ["Episode 1", "Episode 2"]);
-  assert.equal(episodes[0].link, `${BASE}/watch/the-water-magician-hindi-dubbed-episode-1/`);
+  assert.deepEqual(episodes.map((item) => item.title), ["Episode 2", "Episode 10"]);
+  assert.equal(episodes[0].link, `${BASE}/watch/the-water-magician-hindi-dubbed-episode-2/`);
 });
 
 test("hindidubanime never returns a stream (no plain media exposed)", async () => {
