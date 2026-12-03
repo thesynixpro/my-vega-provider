@@ -1,6 +1,6 @@
 # MY VEGA PROVIDER
 
-Vega App provider pack — **v3.0.0**.
+Vega App provider pack — **v3.0.1**.
 
 A collection of scraping providers for the [Vega App](https://github.com/vega-org/vega-app)
 provider system. Providers are plain TypeScript modules that only use the
@@ -8,17 +8,24 @@ injected `providerContext` (`axios`, `cheerio`, `kvStore`); no third-party
 packages, no Node built-ins, and no framework APIs beyond the interfaces in
 `providers/types.ts`.
 
-## What changed in v3.0.0
+## What changed in v3.0.1
 
 | Change | Detail |
 | --- | --- |
-| **All YouTube providers removed** | Muse Asia, Muse India, Ani-One Asia, Ani-One India, TMS Anime, GundamInfo and Toei Animation are deleted from `providers/`, `dist/`, `assets/providers/` and `manifest.json`, together with the shared `youtubeOfficial` helper. |
-| **Provider discovery fixed** | Every functional entry was previously `"disabled": true`, and the Provider Manager filters those out (`available.filter(item => !item.disabled)`), so the list appeared empty. The working providers are now enabled; only the adult/tube set and the unrepairable Crunchyroll adapter stay disabled. |
-| **Logos fixed** | Every `icon` was a relative path (`assets/providers/x.svg`), which is not a resolvable URI for `<Image uri>` / `<SvgUri uri>`, so nothing rendered. All icons are now absolute jsDelivr URLs pointing at a real file in `assets/providers/`. |
-| **Stale `dist/` fixed** | `dist/anilist/` did not exist even though the only enabled entry was `anilist`, so installation 404'd. `dist/` is now rebuilt from `providers/` by CI and validated in the same run. |
-| **New providers** | AniKoto (full scraper with direct MP4/HLS playback where the site exposes it) and Anime-Planet (metadata only, explicitly labelled). |
-| **CineFreak and ToonStream repaired** | Both adapters were written against markup the live sites do not use. They now parse the real `.movie-card` / `article.post` listings, the real `ul#episode_by_temp` episode list, and CineFreak's inline `dataset` JSON. |
-| **CI added** | `.github/workflows/build.yml` runs install → typecheck → lint → manifest validation → build → dist validation → asset validation → tests → ZIP packaging, and publishes the release on a `v*` tag. |
+| **Four anime providers added** | HindiAnime (public JSON API), HindiDubAnime (WordPress `kiranime` scrape), AnimixStream (fully server-rendered scrape) and AnimaHD (WordPress REST API). Each ships a settings schema and a distinct SVG logo. |
+| **Three disabled stubs added** | Hindi Anime, HentaiCinema and The OG Pirate Bot are shipped `disabled` with an honest `note`, because their content cannot be read reliably (client-only rendering / adult scope). They return no data — never a fake integration. |
+| **Non-playable "webview" stream type removed** | Several adapters used to return a `type: "webview"` stream entry. Vega hands every `getStream()` link to Media3/ExoPlayer, which fails on a non-media URL (`ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED`). Providers now return `[]` when a site exposes no plain media URL, which renders the app's normal "No Streams Available" state, and the source page stays reachable through the Info screen's **Web** action (`Info.webUrl`). |
+
+### Earlier work carried in this release
+
+| Change | Detail |
+| --- | --- |
+| **All YouTube providers removed** | Muse Asia, Muse India, Ani-One Asia, Ani-One India, TMS Anime, GundamInfo and Toei Animation are deleted from `providers/`, `dist/`, `assets/providers/` and `manifest.json`. |
+| **Provider discovery fixed** | Every functional entry was previously `"disabled": true`, and the Provider Manager filters those out, so the list appeared empty. Working providers are now enabled. |
+| **Logos fixed** | Every `icon` is an absolute jsDelivr URL pointing at a real file in `assets/providers/`. |
+| **Stale `dist/` fixed** | `dist/` is rebuilt from `providers/` by CI and validated in the same run. |
+| **CineFreak and ToonStream repaired** | Both adapters were rewritten against the markup the live sites actually serve. |
+| **CI added** | `.github/workflows/build.yml` runs install → typecheck → lint → manifest validation → build → dist validation → asset validation → tests → ZIP packaging, and publishes the release on a `main` push. |
 
 ## Providers
 
@@ -29,6 +36,13 @@ packages, no Node built-ins, and no framework APIs beyond the interfaces in
 | AniList | `anilist` | yes | anime metadata (GraphQL) | none by design (metadata reference only) |
 | CineFreak | `cinefreak` | yes | movies / series / anime | user-mediated — player is Cloudflare-gated |
 | ToonStream | `toonstream` | yes | anime / cartoons | user-mediated — player is built by page JS |
+| HindiAnime | `hindianime` | yes | Hindi-dubbed anime catalogue | none — metadata only; source page via the Web action |
+| HindiDubAnime | `hindidubanime` | yes | Hindi-dubbed anime | none — episode player payload is obfuscated; source page via the Web action |
+| AnimixStream | `animixstream` | yes | Hindi-dub anime streaming | only where a plain MP4/HLS URL is exposed, else none |
+| AnimaHD | `animahd` | yes | multi-audio anime (REST) | none — metadata only |
+| Hindi Anime | `hindi-anime` | disabled | client-rendered Next.js | not implemented — no server-rendered data |
+| HentaiCinema | `hentaicinema` | disabled | adult | out of scope for this anime-focused collection |
+| The OG Pirate Bot | `theogpiratebot` | disabled | client-only SPA | not implemented — API routes return the app shell |
 | XNXX | `xnxx` | disabled | tube | unchanged adapter |
 | XVideos | `xvideos` | disabled | tube | unchanged adapter |
 | Eporner | `eporner` | disabled | tube | unchanged adapter |
@@ -37,9 +51,6 @@ packages, no Node built-ins, and no framework APIs beyond the interfaces in
 | HentaiHeaven | `hentaiheaven` | disabled | hentai | unchanged adapter |
 | CosXplay | `cosxplay` | disabled | cosplay tube | unchanged adapter |
 | Crunchyroll | `crunchyroll` | disabled | licensed streaming | not implemented — DRM and login gated |
-
-The previous “official anime” section of this README described the YouTube
-channels that v3.0.0 removes; it has been deleted rather than left to mislead.
 
 Per-provider verification states, skip reasons and limitations are documented
 in [`docs/PROVIDER-STATUS.md`](docs/PROVIDER-STATUS.md).
@@ -56,6 +67,8 @@ providers/
     episodes.ts  dynamic episode list                   (optional)
     settings.ts  user settings schema                   (optional)
     common.ts    shared helpers, inlined at build time
+  wpRest.ts      shared WordPress/HTML helpers (build-time inlined)
+  sitePlayback.ts shared stream helpers (build-time inlined)
 dist/
   <id>/*.js      build output consumed by the app
 assets/providers/*.svg   provider logos (absolute URLs in the manifest)
@@ -108,27 +121,28 @@ server-chain resolution, the fail-closed contract (no context ⇒ `[]`), the
 `dist/` file/exports contract, the version stamp, the manifest rules and the
 logo assets. End-to-end tests hit the real sites and need network access.
 
+CI runs the same suite through `.github/scripts/run-tests.js`, which globs
+`tests/*.test.js`; a new test file is picked up automatically.
+
 ## Release
 
 The CI workflow builds, validates, tests and packages on every push. It commits
-the rebuilt `dist/` back to `main` and uploads `MY-VEGA-PROVIDER-v3.0.0.zip` as a
+the rebuilt `dist/` back to `main` and uploads `MY-VEGA-PROVIDER-v3.0.1.zip` as a
 build artifact. The archive layout is the shape `ExtensionManager` fetches from a
 provider source: `manifest.json` at the root and `dist/<value>/<module>.js` per
-provider. Pushing a `v3.0.0` tag additionally attaches the archive to the GitHub
-release.
+provider. A `main` push (or manual dispatch) additionally publishes the release
+named by `.github/release-notes-v3.0.1.md`.
 
 ### Latest verified CI run
 
 | Field | Value |
 | --- | --- |
 | Workflow | `Build, validate and package providers` (`.github/workflows/build.yml`) |
-| Run | [#46925963044](https://github.com/thesynixpro/my-vega-provider/actions/runs/46925963044) |
-| Commit | `a74ba2f` |
-| Result | **success** in 33 s |
-| Steps | install, typecheck, lint, manifest, build, dist, assets, tests, archive, artifact |
+| Run | pending final confirmation (see below) |
+| Result | to be confirmed after the final commit |
 
-All steps passed. The only annotation was the Node 20 deprecation notice for the
-pinned action versions; it does not affect the build.
+The verification result for this release is recorded in
+[`docs/PROVIDER-STATUS.md`](docs/PROVIDER-STATUS.md) once the run completes.
 
 ## Legal and content notice
 
