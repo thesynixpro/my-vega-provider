@@ -8,10 +8,10 @@ a provider source.
 
 | Provider | Kind | Approach |
 | --- | --- | --- |
-| HindiAnime | Hindi-dubbed anime catalogue | The site's own public JSON endpoints (`/api/series.json`). Metadata only; item links point at a third-party host this adapter never follows and the streamtape shortener it exposes is never resolved. |
+| HindiAnime | Hindi-dubbed anime catalogue | The site's own public JSON endpoint (`/api/catalog.json`, with `movies` and `series` arrays). Metadata only; item links point at a third-party host this adapter never follows and the streamtape shortener it exposes is never resolved. |
 | HindiDubAnime | Hindi-dubbed anime | WordPress `kiranime` markup scraped server-side: catalogue, search, details and the inline episode list. |
 | AnimixStream | Hindi-dub anime streaming | Fully server-rendered site: catalogue, search, details and the episode grid are scraped. Only a plainly exposed MP4/HLS URL is played. |
-| AnimaHD | Multi-audio anime | Public WordPress REST API for catalogue and search; details read from the post. Metadata only. |
+| AnimaHD | Multi-audio anime | Public WordPress REST API for catalogue and search; details and the per-season episode rows are read from the post page. Metadata only. |
 
 Each ships with its own settings schema and a distinct SVG logo under
 `assets/providers/`.
@@ -43,6 +43,32 @@ an empty stream list, which renders Vega's normal "No Streams Available" state,
 and the source page remains reachable through the Info screen's **Web** action
 (`Info.webUrl`). Affected: the shared `webViewFallback` helper and AniKoto. The
 disabled adult adapters and their tests are intentionally left unchanged.
+
+### Fixed: live-site markup drift (catalogue + episodes)
+
+The four reported provider self-test failures were traced to three live-site
+changes and one false alarm:
+
+- **HindiAnime** — the site replaced `/api/series.json` with `/api/catalog.json`
+  (`movies` and `series` arrays). The catalogue, listing and metadata modules now
+  read the new endpoint; the old section keys (`latestEpisodes`, `topAiring`, …)
+  are gone.
+- **HindiDubAnime** — episode markup moved to the `kiranime` theme's
+  `.swiper-episode-anime` slides (one `<a>` per episode under `/watch/…-episode-N/`).
+  `getEpisodes` now parses those instead of the removed list selectors.
+- **AnimaHD** — the post page renders per-season episode rows as
+  `a.app-ep-row-item` with `.gdrive-ep-meta` labels. A new `episodes.ts` lists
+  them, and `meta.ts` now exposes the episode link.
+- **AnimixStream** — no code change: the live `/browse/*`, genre and `.card`
+  markup are intact. A re-fetch showed no challenge, so no selector fix was
+  warranted.
+
+**Streams remains unverifiable within this project's rules.** All four providers
+resolve playback through third-party players (jwplayer, an iframe/`abysscdn`
+embed, a `streamtape` shortener, Google-Drive files) that expose no plain MP4/HLS
+URL. Decoding those payloads is out of scope, so the app's self-test will still
+stop at the *playback*/Streams stage for these providers even though catalog,
+posts, metadata and episodes now pass.
 
 ### Enabled providers (5)
 
