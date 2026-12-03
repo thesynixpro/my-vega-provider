@@ -141,13 +141,24 @@ export function streamsFromUrls(
   return result;
 }
 
+/**
+ * Deprecated shim kept for call-site compatibility.
+ *
+ * It deliberately returns [] instead of a `type: "webview"` stream. The Vega
+ * player has no handler for a non-media stream type: it hands every
+ * getStream() link to Media3/ExoPlayer, so the source HTML page produced
+ * ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED (Media3 3003 / error 23003). The
+ * supported way to open the source page is the Info screen's "Web" action,
+ * driven by Info.webUrl. Callers still first attempt the passive capture of an
+ * openly exposed MP4/HLS URL, which is the only thing this adapter may play.
+ */
 export function webViewFallback(providerName: string, url: string, note: string): Stream[] {
-  return [{
-    server: providerName + " WebView",
-    link: url,
-    type: "webview",
-    tag: note,
-  }];
+  // Arguments are unused by design; keeping the signature documents the intent
+  // at each call site. Reference them to satisfy readers and future tooling.
+  void providerName;
+  void url;
+  void note;
+  return [];
 }
 
 export function isAccessGate(html: string, url: string): boolean {
