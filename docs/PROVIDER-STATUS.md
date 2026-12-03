@@ -68,8 +68,8 @@ badges. Nothing is inferred from the title.
 - **AnimixStream** is fully server-rendered: listing, search, detail (with
   JSON-LD) and the `.ep-grid` episode list are scraped. Its player loads
   `abysscdn.com` → `iamcdn.net` with an obfuscated payload, so only a plainly
-  exposed MP4/HLS URL is played. The site has announced a shutdown in December
-  2026.
+  exposed MP4/HLS URL is played. The site's own notice now names a concrete
+  shutdown date: **10 December 2026**.
 - **AnimaHD** uses the public WordPress REST API
   (`/wp-json/wp/v2/posts?search=&_embed`) and resolves a category slug to its
   numeric id before listing. Archive pages obfuscate links with a `sec_route`
