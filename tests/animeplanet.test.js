@@ -119,9 +119,10 @@ test("animeplanet meta reads the real title, image, tags and cast", async () => 
 test("animeplanet stream is an explicit metadata reference, never a fabricated URL", async () => {
   const stream = load("animeplanet", "stream");
   const result = await stream.getStream({ link: `${BASE}/anime/frieren-beyond-journeys-end`, type: "series", providerContext: {} });
-  assert.equal(result.length, 1);
-  assert.equal(result[0].type, "webview");
-  assert.match(result[0].tag, /Metadata reference only/);
+  // A metadata database has nothing playable. Returning the source page with a
+  // non-media "webview" type made the player feed it to Media3/ExoPlayer and
+  // fail with ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED, so getStream returns [].
+  assert.deepEqual(result, []);
 
   assert.deepEqual(await stream.getStream({ link: "https://example.com/anime/x", type: "series", providerContext: {} }), []);
   assert.deepEqual(await stream.getStream({ link: "not a url", type: "series", providerContext: {} }), []);
