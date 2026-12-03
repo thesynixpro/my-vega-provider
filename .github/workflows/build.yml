@@ -18,8 +18,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  RELEASE_TAG: v3.0.0
-  ARCHIVE: MY-VEGA-PROVIDER-v3.0.0.zip
+  RELEASE_TAG: v3.0.1
+  ARCHIVE: MY-VEGA-PROVIDER-v3.0.1.zip
 
 jobs:
   build:
@@ -89,21 +89,21 @@ jobs:
       - name: Upload distribution archive
         uses: actions/upload-artifact@v4
         with:
-          name: MY-VEGA-PROVIDER-v3.0.0
-          path: MY-VEGA-PROVIDER-v3.0.0.zip
+          name: MY-VEGA-PROVIDER-v3.0.1
+          path: MY-VEGA-PROVIDER-v3.0.1.zip
           if-no-files-found: error
 
       # Publishing runs on a main push or a manual dispatch, so cutting the release
-      # needs no tag push. `tag_name` is explicit: the action creates the v3.0.0
+      # needs no tag push. `tag_name` is explicit: the action creates the v3.0.1
       # tag itself. Later pushes refresh the same release instead of duplicating it.
       - name: Publish GitHub release
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: MY VEGA PROVIDER v3.0.0 — Final Release
-          files: MY-VEGA-PROVIDER-v3.0.0.zip
+          name: MY VEGA PROVIDER v3.0.1
+          files: MY-VEGA-PROVIDER-v3.0.1.zip
           fail_on_unmatched_files: true
           draft: false
           prerelease: false
-          body_path: .github/release-notes-v3.0.0.md
+          body_path: .github/release-notes-v3.0.1.md
