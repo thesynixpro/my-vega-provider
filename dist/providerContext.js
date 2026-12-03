@@ -46230,7 +46230,7 @@ __name(bind, "bind");
 var { toString } = Object.prototype;
 var { getPrototypeOf } = Object;
 var { iterator, toStringTag } = Symbol;
-var hasOwnProperty = (({ hasOwnProperty: hasOwnProperty2 }) => (obj, prop2) => hasOwnProperty2.call(obj, prop2))(Object.prototype);
+var hasOwnProperty = (({ hasOwnProperty: hasOwnProperty3 }) => (obj, prop2) => hasOwnProperty3.call(obj, prop2))(Object.prototype);
 var isUnsafeObjectKey = /* @__PURE__ */ __name((prop2) => typeof prop2 === "string" && (prop2 === "__proto__" || prop2 === "constructor" || prop2 === "prototype"), "isUnsafeObjectKey");
 var isPrototypeBoundary = /* @__PURE__ */ __name((obj, prototype2, source) => obj === Object.prototype || !source && prototype2 === null, "isPrototypeBoundary");
 var isSafeAndFullyMutable = /* @__PURE__ */ __name((obj) => {
@@ -47234,6 +47234,7 @@ var AxiosHeaders = _AxiosHeaders;
 AxiosHeaders.accessor([
   "Content-Type",
   "Content-Length",
+  "Content-Encoding",
   "Accept",
   "Accept-Encoding",
   "User-Agent",
@@ -47745,8 +47746,10 @@ var _InterceptorManager = class _InterceptorManager {
     const handler = {
       fulfilled,
       rejected,
-      synchronous: options ? options.synchronous : false,
-      runWhen: options ? options.runWhen : null
+      // Options from a class or template object are read as usual; a value
+      // only inherited from Object.prototype is ignored.
+      synchronous: options && utils_default.hasOwnInPrototypeChain(options, "synchronous") ? options.synchronous : false,
+      runWhen: options && utils_default.hasOwnInPrototypeChain(options, "runWhen") ? options.runWhen : null
     };
     const internals = this[$internals2];
     if (this.handlers == null) {
@@ -48217,6 +48220,9 @@ function combineURLs(baseURL, relativeURL) {
   while (end2 > 0 && baseURL.charCodeAt(end2 - 1) === 47) {
     end2--;
   }
+  if (end2 === 0) {
+    return "/" + relativeURL.replace(/^[/\\\t\n\r]+/, "");
+  }
   return baseURL.slice(0, end2) + "/" + relativeURL.replace(/^\/+/, "");
 }
 __name(combineURLs, "combineURLs");
@@ -48284,7 +48290,8 @@ function buildFullPath(baseURL, requestedURL, allowAbsoluteUrls, config) {
 }
 __name(buildFullPath, "buildFullPath");
 
-// node_modules/proxy-from-env/index.js
+// node_modules/axios/lib/helpers/proxyFromEnv.js
+var hasOwnProperty2 = Object.prototype.hasOwnProperty;
 var DEFAULT_PORTS = {
   ftp: 21,
   gopher: 70,
@@ -48296,64 +48303,72 @@ var DEFAULT_PORTS = {
 function parseUrl(urlString) {
   try {
     return new URL(urlString);
-  } catch (e) {
+  } catch (err) {
     return null;
   }
 }
 __name(parseUrl, "parseUrl");
+function readEnv(name) {
+  const env = process.env;
+  if (name in Object.prototype && !hasOwnProperty2.call(env, name)) {
+    return void 0;
+  }
+  return env[name];
+}
+__name(readEnv, "readEnv");
+function getEnv(key) {
+  return readEnv(key.toLowerCase()) || readEnv(key.toUpperCase()) || "";
+}
+__name(getEnv, "getEnv");
+function shouldProxy(hostname, port) {
+  const noProxy = getEnv("no_proxy").toLowerCase();
+  if (!noProxy) {
+    return true;
+  }
+  if (noProxy === "*") {
+    return false;
+  }
+  return noProxy.split(/[,\s]/).every((entry) => {
+    if (!entry) {
+      return true;
+    }
+    const parsedEntry = entry.match(/^(.+):(\d+)$/);
+    let entryHostname = parsedEntry ? parsedEntry[1] : entry;
+    const entryPort = parsedEntry ? parseInt(parsedEntry[2], 10) : 0;
+    if (entryPort && entryPort !== port) {
+      return true;
+    }
+    if (!/^[.*]/.test(entryHostname)) {
+      return hostname !== entryHostname;
+    }
+    if (entryHostname.charAt(0) === "*") {
+      entryHostname = entryHostname.slice(1);
+    }
+    return !hostname.endsWith(entryHostname);
+  });
+}
+__name(shouldProxy, "shouldProxy");
 function getProxyForUrl(url2) {
-  var parsedUrl = (typeof url2 === "string" ? parseUrl(url2) : url2) || {};
-  var proto = parsedUrl.protocol;
-  var hostname = parsedUrl.host;
-  var port = parsedUrl.port;
+  const parsedUrl = (typeof url2 === "string" ? parseUrl(url2) : url2) || {};
+  let proto = parsedUrl.protocol;
+  let hostname = parsedUrl.host;
+  let port = parsedUrl.port;
   if (typeof hostname !== "string" || !hostname || typeof proto !== "string") {
     return "";
   }
   proto = proto.split(":", 1)[0];
   hostname = hostname.replace(/:\d*$/, "");
-  port = parseInt(port) || DEFAULT_PORTS[proto] || 0;
+  port = parseInt(port, 10) || DEFAULT_PORTS[proto] || 0;
   if (!shouldProxy(hostname, port)) {
     return "";
   }
-  var proxy = getEnv(proto + "_proxy") || getEnv("all_proxy");
+  let proxy = getEnv(proto + "_proxy") || getEnv("all_proxy");
   if (proxy && proxy.indexOf("://") === -1) {
     proxy = proto + "://" + proxy;
   }
   return proxy;
 }
 __name(getProxyForUrl, "getProxyForUrl");
-function shouldProxy(hostname, port) {
-  var NO_PROXY = getEnv("no_proxy").toLowerCase();
-  if (!NO_PROXY) {
-    return true;
-  }
-  if (NO_PROXY === "*") {
-    return false;
-  }
-  return NO_PROXY.split(/[,\s]/).every(function(proxy) {
-    if (!proxy) {
-      return true;
-    }
-    var parsedProxy = proxy.match(/^(.+):(\d+)$/);
-    var parsedProxyHostname = parsedProxy ? parsedProxy[1] : proxy;
-    var parsedProxyPort = parsedProxy ? parseInt(parsedProxy[2]) : 0;
-    if (parsedProxyPort && parsedProxyPort !== port) {
-      return true;
-    }
-    if (!/^[.*]/.test(parsedProxyHostname)) {
-      return hostname !== parsedProxyHostname;
-    }
-    if (parsedProxyHostname.charAt(0) === "*") {
-      parsedProxyHostname = parsedProxyHostname.slice(1);
-    }
-    return !hostname.endsWith(parsedProxyHostname);
-  });
-}
-__name(shouldProxy, "shouldProxy");
-function getEnv(key) {
-  return process.env[key.toLowerCase()] || process.env[key.toUpperCase()] || "";
-}
-__name(getEnv, "getEnv");
 
 // node_modules/axios/lib/adapters/http.js
 var import_https_proxy_agent = __toESM(require_dist(), 1);
@@ -48366,7 +48381,7 @@ var import_follow_redirects = __toESM(require_follow_redirects(), 1);
 var import_zlib = __toESM(require("zlib"), 1);
 
 // node_modules/axios/lib/env/data.js
-var VERSION = "1.21.1";
+var VERSION = "1.22.0";
 
 // node_modules/axios/lib/helpers/parseProtocol.js
 function parseProtocol(url2) {
@@ -49103,7 +49118,7 @@ function shouldBypassProxy(location) {
   } catch (_err) {
     return false;
   }
-  const noProxy = (process.env.no_proxy || process.env.NO_PROXY || "").toLowerCase();
+  const noProxy = getEnv("no_proxy").toLowerCase();
   if (!noProxy) {
     return false;
   }
@@ -49496,6 +49511,27 @@ function getDirectAgent(configuredAgent, transport) {
   return direct;
 }
 __name(getDirectAgent, "getDirectAgent");
+function isNonFileSocketPath(socketPath) {
+  return /^\\\\[.?]\\pipe\\/i.test(socketPath) || socketPath.charAt(0) === "\0";
+}
+__name(isNonFileSocketPath, "isNonFileSocketPath");
+function normalizeSocketPath(socketPath) {
+  return isNonFileSocketPath(socketPath) ? socketPath : (0, import_path.resolve)(socketPath);
+}
+__name(normalizeSocketPath, "normalizeSocketPath");
+var MAX_SOCKET_PATH_BYTES = 103;
+function getConnectSocketPath(socketPath) {
+  if (isNonFileSocketPath(socketPath)) {
+    return socketPath;
+  }
+  const resolved = (0, import_path.resolve)(socketPath);
+  if ((0, import_path.isAbsolute)(socketPath) || Buffer.byteLength(resolved) <= MAX_SOCKET_PATH_BYTES) {
+    return resolved;
+  }
+  const relative = (0, import_path.relative)(process.cwd(), resolved) || ".";
+  return Buffer.byteLength(relative) < Buffer.byteLength(resolved) ? relative : resolved;
+}
+__name(getConnectSocketPath, "getConnectSocketPath");
 function setDirectAgent(options, configHttpAgent, configHttpsAgent) {
   const secure = isHttps.test(options.protocol);
   const agent = getDirectAgent(secure ? configHttpsAgent : configHttpAgent, secure ? import_https.default : import_http.default);
@@ -49541,10 +49577,36 @@ var flushOnFinish = /* @__PURE__ */ __name((stream4, [throttled, flush]) => {
   return throttled;
 }, "flushOnFinish");
 var http2Sessions = new Http2Sessions_default();
+var REDIRECT_OPTION_KEYS = [
+  "host",
+  "hostname",
+  "port",
+  "pathname",
+  "search",
+  "hash",
+  "query",
+  "slashes",
+  "followRedirects",
+  "trackRedirects",
+  "sensitiveHeaders"
+];
+var RESPONSE_OPTION_KEYS = /* @__PURE__ */ new Set(["followRedirects", "trackRedirects"]);
+function setRedirectDefaults(options) {
+  REDIRECT_OPTION_KEYS.forEach((key) => {
+    if (utils_default.hasOwnProp(options, key)) {
+      return;
+    }
+    if (key in Object.prototype || RESPONSE_OPTION_KEYS.has(key)) {
+      options[key] = void 0;
+    }
+  });
+}
+__name(setRedirectDefaults, "setRedirectDefaults");
 function dispatchBeforeRedirect(options, responseDetails, requestDetails) {
+  options.auth = void 0;
+  options.query = void 0;
   if (!isSameOriginRedirect(options, requestDetails)) {
     stripMatchingHeaders(options.headers, /* @__PURE__ */ new Set(["authorization", "cookie"]));
-    delete options.auth;
   }
   if (options.beforeRedirects.proxy) {
     options.beforeRedirects.proxy(options);
@@ -49561,6 +49623,11 @@ function dispatchBeforeRedirect(options, responseDetails, requestDetails) {
   if (options.beforeRedirects.config) {
     options.beforeRedirects.config(options, responseDetails, requestDetails);
   }
+  if (options.host && !options.hostname) {
+    options.hostname = options.host;
+  }
+  options.host = void 0;
+  setRedirectDefaults(options);
 }
 __name(dispatchBeforeRedirect, "dispatchBeforeRedirect");
 function stripMatchingHeaders(headers2, sensitiveSet) {
@@ -49851,8 +49918,7 @@ var http_default = isHttpAdapterSupported && /* @__PURE__ */ __name(function htt
         }
       }
       __name(clearConnectPhaseTimer, "clearConnectPhaseTimer");
-      function createTimeoutError() {
-        const configTimeout = own2("timeout");
+      function createTimeoutError(configTimeout = own2("timeout")) {
         let timeoutErrorMessage = configTimeout ? "timeout of " + configTimeout + "ms exceeded" : "timeout exceeded";
         const configTimeoutErrorMessage = own2("timeoutErrorMessage");
         if (configTimeoutErrorMessage) {
@@ -50029,30 +50095,6 @@ var http_default = isHttpAdapterSupported && /* @__PURE__ */ __name(function htt
       } else {
         maxUploadRate = maxDownloadRate = maxRate;
       }
-      if (data2 && (onUploadProgress || maxUploadRate)) {
-        if (!utils_default.isStream(data2)) {
-          data2 = import_stream4.default.Readable.from(data2, { objectMode: false });
-        }
-        data2 = import_stream4.default.pipeline(
-          [
-            data2,
-            new AxiosTransformStream_default({
-              maxRate: utils_default.toFiniteNumber(maxUploadRate)
-            })
-          ],
-          utils_default.noop
-        );
-        onUploadProgress && data2.on(
-          "progress",
-          flushOnFinish(
-            data2,
-            progressEventDecorator(
-              contentLength,
-              progressEventReducer(asyncDecorator(onUploadProgress, scheduleProgress), false, 3)
-            )
-          )
-        );
-      }
       let auth = void 0;
       const configAuth = own2("auth");
       if (configAuth) {
@@ -50110,12 +50152,14 @@ var http_default = isHttpAdapterSupported && /* @__PURE__ */ __name(function htt
             new AxiosError_default("socketPath must be a string", AxiosError_default.ERR_BAD_OPTION_VALUE, config)
           );
         }
+        let connectSocketPath = socketPath;
         const allowedSocketPaths = own2("allowedSocketPaths");
         if (allowedSocketPaths != null) {
           const allowed = Array.isArray(allowedSocketPaths) ? allowedSocketPaths : [allowedSocketPaths];
-          const resolvedSocket = (0, import_path.resolve)(socketPath);
+          connectSocketPath = getConnectSocketPath(socketPath);
+          const normalizedSocket = normalizeSocketPath(connectSocketPath);
           const isAllowed = allowed.some(
-            (entry) => typeof entry === "string" && (0, import_path.resolve)(entry) === resolvedSocket
+            (entry) => typeof entry === "string" && normalizeSocketPath(entry) === normalizedSocket
           );
           if (!isAllowed) {
             return reject(
@@ -50127,8 +50171,11 @@ var http_default = isHttpAdapterSupported && /* @__PURE__ */ __name(function htt
             );
           }
         }
-        options.socketPath = socketPath;
+        options.socketPath = connectSocketPath;
       } else {
+        if ("socketPath" in Object.prototype) {
+          options.socketPath = void 0;
+        }
         options.hostname = parsed.hostname.startsWith("[") ? parsed.hostname.slice(1, -1) : parsed.hostname;
         options.port = parsed.port;
         proxyApplied = setProxy(
@@ -50169,6 +50216,7 @@ var http_default = isHttpAdapterSupported && /* @__PURE__ */ __name(function htt
       } else {
         const configTransport = own2("transport");
         if (configTransport) {
+          setRedirectDefaults(options);
           transport = configTransport;
         } else if (maxRedirects === 0) {
           transport = isHttpsRequest ? import_https.default : import_http.default;
@@ -50227,6 +50275,7 @@ var http_default = isHttpAdapterSupported && /* @__PURE__ */ __name(function htt
               }, "beforeRedirectSensitiveHeaders");
             }
           }
+          setRedirectDefaults(options);
           transport = isHttpsRequest ? httpsFollow : httpFollow;
         }
       }
@@ -50236,6 +50285,40 @@ var http_default = isHttpAdapterSupported && /* @__PURE__ */ __name(function htt
         options.maxBodyLength = Infinity;
       }
       options.insecureHTTPParser = Boolean(own2("insecureHTTPParser"));
+      const rawTimeout = own2("timeout");
+      let timeoutString;
+      let parsedTimeout;
+      if (rawTimeout) {
+        timeoutString = `${rawTimeout}`;
+        parsedTimeout = parseInt(timeoutString, 10);
+        if (parseFloat(timeoutString) < 0 || parsedTimeout < 0) {
+          return reject(createTimeoutError(timeoutString));
+        }
+      }
+      if (data2 && (onUploadProgress || maxUploadRate)) {
+        if (!utils_default.isStream(data2)) {
+          data2 = import_stream4.default.Readable.from(data2, { objectMode: false });
+        }
+        data2 = import_stream4.default.pipeline(
+          [
+            data2,
+            new AxiosTransformStream_default({
+              maxRate: utils_default.toFiniteNumber(maxUploadRate)
+            })
+          ],
+          utils_default.noop
+        );
+        onUploadProgress && data2.on(
+          "progress",
+          flushOnFinish(
+            data2,
+            progressEventDecorator(
+              contentLength,
+              progressEventReducer(asyncDecorator(onUploadProgress, scheduleProgress), false, 3)
+            )
+          )
+        );
+      }
       req = transport.request(options, /* @__PURE__ */ __name(function handleResponse(res) {
         clearConnectPhaseTimer();
         if (req.destroyed) return;
@@ -50434,9 +50517,9 @@ var http_default = isHttpAdapterSupported && /* @__PURE__ */ __name(function htt
         }
         boundSockets.clear();
       }, "clearCurrentReq"));
-      if (own2("timeout")) {
-        const timeout = parseInt(own2("timeout"), 10);
-        if (Number.isNaN(timeout)) {
+      if (rawTimeout) {
+        const timeout = parsedTimeout;
+        if (!Number.isFinite(timeout)) {
           abort(
             new AxiosError_default(
               "error trying to parse `config.timeout` to int",
@@ -50449,7 +50532,7 @@ var http_default = isHttpAdapterSupported && /* @__PURE__ */ __name(function htt
         }
         const handleTimeout = /* @__PURE__ */ __name(function handleTimeout2() {
           if (isDone) return;
-          abort(createTimeoutError());
+          abort(createTimeoutError(timeoutString));
         }, "handleTimeout");
         if (isNativeTransport && timeout > 0) {
           connectPhaseTimer = setTimeout(handleTimeout, timeout);
@@ -51276,6 +51359,8 @@ var trackStream = /* @__PURE__ */ __name((stream4, chunkSize, onProgress, onFini
             }
             controller.enqueue(new Uint8Array(value));
           } catch (err) {
+            iterator2.return().catch(() => {
+            });
             _onFinish(err);
             throw err;
           }
@@ -51435,6 +51520,29 @@ var test = /* @__PURE__ */ __name((fn, ...args) => {
     return false;
   }
 }, "test");
+var ignoreRejection = /* @__PURE__ */ __name((result) => {
+  try {
+    if (result !== null && (typeof result === "object" || typeof result === "function")) {
+      const then = result.then;
+      if (isFunction2(then)) {
+        then.call(result, void 0, utils_default.noop);
+      }
+    }
+  } catch (e) {
+  }
+}, "ignoreRejection");
+var cancelProbeBody = /* @__PURE__ */ __name((body) => {
+  if (body == null) {
+    return;
+  }
+  try {
+    const cancel = body.cancel;
+    if (isFunction2(cancel)) {
+      ignoreRejection(cancel.call(body));
+    }
+  } catch (e) {
+  }
+}, "cancelProbeBody");
 var maybeWithAuthCredentials = /* @__PURE__ */ __name((url2) => {
   const protocolIndex = url2.indexOf("://");
   let urlToCheck = url2;
@@ -51481,11 +51589,18 @@ var factory = /* @__PURE__ */ __name((env) => {
     });
     const hasContentType = request.headers.has("Content-Type");
     if (request.body != null) {
-      request.body.cancel();
+      ignoreRejection(request.body.cancel());
     }
     return duplexAccessed && !hasContentType;
   });
-  const supportsResponseStream = isResponseSupported && isReadableStreamSupported && test(() => utils_default.isReadableStream(new Response("").body));
+  const supportsResponseStream = isResponseSupported && isReadableStreamSupported && test(() => {
+    const probeBody = new Response("").body;
+    try {
+      return utils_default.isReadableStream(probeBody);
+    } finally {
+      cancelProbeBody(probeBody);
+    }
+  });
   const requestDefaults = Object.assign(/* @__PURE__ */ Object.create(null), DEFAULT_REQUEST_OPTIONS);
   if (isRequestSupported && !test(() => new Request(platform_default.origin, requestDefaults))) {
     delete requestDefaults.cache;
@@ -51867,6 +51982,13 @@ var factory = /* @__PURE__ */ __name((env) => {
   });
 }, "factory");
 var seedCache = /* @__PURE__ */ new Map();
+var createdAdapters = /* @__PURE__ */ new WeakSet();
+var createAdapter = /* @__PURE__ */ __name((env) => {
+  const adapter3 = factory(env);
+  adapter3 && createdAdapters.add(adapter3);
+  return adapter3;
+}, "createAdapter");
+var isFetchAdapter = /* @__PURE__ */ __name((adapter3) => createdAdapters.has(adapter3), "isFetchAdapter");
 var getFetch = /* @__PURE__ */ __name((config) => {
   const env = /* @__PURE__ */ Object.create(null);
   const configuredEnv = config && utils_default.hasOwnProp(config, "env") && config.env;
@@ -51881,7 +52003,7 @@ var getFetch = /* @__PURE__ */ __name((config) => {
   while (i--) {
     seed = seeds[i];
     target = map2.get(seed);
-    target === void 0 && map2.set(seed, target = i ? /* @__PURE__ */ new Map() : factory(env));
+    target === void 0 && map2.set(seed, target = i ? /* @__PURE__ */ new Map() : createAdapter(env));
     map2 = target;
   }
   return target;
@@ -51941,6 +52063,10 @@ function getAdapter(adapters, config) {
   return adapter3;
 }
 __name(getAdapter, "getAdapter");
+function isBuiltinAdapter(adapter3) {
+  return !!adapter3 && (adapter3 === knownAdapters.xhr || adapter3 === knownAdapters.http || isFetchAdapter(adapter3));
+}
+__name(isBuiltinAdapter, "isBuiltinAdapter");
 var adapters_default = {
   /**
    * Resolve an adapter from a list of adapter names or functions.
@@ -51948,11 +52074,41 @@ var adapters_default = {
    */
   getAdapter,
   /**
+   * Check whether a resolved adapter is a built-in one.
+   * @type {Function}
+   */
+  isBuiltinAdapter,
+  /**
    * Exposes all known adapters
    * @type {Object<string, Function|Object>}
    */
   adapters: knownAdapters
 };
+
+// node_modules/axios/lib/core/assertValidRequestUrl.js
+function assertValidRequestUrl(config, resolveAdapter) {
+  const url2 = utils_default.getSafeProp(config, "url");
+  if (url2 !== null && url2 !== void 0) {
+    return;
+  }
+  if (utils_default.getSafeProp(config, "baseURL")) {
+    return;
+  }
+  const adapter3 = resolveAdapter();
+  const httpAdapter2 = adapters_default.adapters.http;
+  if (httpAdapter2 && adapter3 === httpAdapter2 && utils_default.getSafeProp(config, "socketPath")) {
+    return;
+  }
+  if (!adapters_default.isBuiltinAdapter(adapter3)) {
+    return;
+  }
+  throw new AxiosError_default(
+    `Invalid URL: url cannot be ${url2 === null ? "null" : "undefined"} when baseURL is not set`,
+    AxiosError_default.ERR_INVALID_URL,
+    config
+  );
+}
+__name(assertValidRequestUrl, "assertValidRequestUrl");
 
 // node_modules/axios/lib/core/dispatchRequest.js
 function throwIfCancellationRequested(config) {
@@ -51981,6 +52137,7 @@ function dispatchRequest(_config) {
     config.headers.setContentType("application/x-www-form-urlencoded", false);
   }
   const adapter3 = adapters_default.getAdapter(config.adapter || defaults_default.adapter, config);
+  assertValidRequestUrl(config, () => adapter3);
   const now = resolveClock();
   const start = now();
   return adapter3(config).then(
@@ -52305,6 +52462,10 @@ var _Axios = class _Axios {
   }
   getUri(config) {
     config = mergeConfig(this.defaults, config);
+    assertValidRequestUrl(
+      config,
+      () => adapters_default.getAdapter(config.adapter || defaults_default.adapter, config)
+    );
     const fullPath = buildFullPath(config.baseURL, config.url, config.allowAbsoluteUrls, config);
     return buildURL(fullPath, config.params, config.paramsSerializer);
   }
