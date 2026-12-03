@@ -92,22 +92,22 @@
   {
     "display_name": "HindiAnime",
     "value": "hindianime",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/hindianime.svg",
     "type": "global",
     "hasSettings": true,
     "disabled": false,
-    "description": "Hindi-dubbed anime catalogue read from the site's own public JSON (/api/series.json). Metadata only: item links point at a third-party host this adapter never follows, and the streamtape shortener link it exposes is not resolved, so no stream is offered and the source detail page opens through the Web action."
+    "description": "Hindi-dubbed anime catalogue read from the site's own public JSON (/api/catalog.json, with movies and series arrays). Metadata only: item links point at a third-party host this adapter never follows, and the streamtape shortener link it exposes is not resolved, so no stream is offered and the source detail page opens through the Web action."
   },
   {
     "display_name": "HindiDubAnime",
     "value": "hindidubanime",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/hindidubanime.svg",
     "type": "anime",
     "hasSettings": true,
     "disabled": false,
-    "description": "Hindi-dubbed anime site (WordPress kiranime theme). Catalogue, search, details and the inline episode list are scraped from the live site. Episode pages embed only a third-party jwplayer host with an obfuscated payload, so no stream is offered; the source page opens through the Web action."
+    "description": "Hindi-dubbed anime site (WordPress kiranime theme). Catalogue, search, details and the server-rendered episode swiper are scraped from the live site. Episode pages embed only a third-party jwplayer host with an obfuscated payload, so no stream is offered; the source page opens through the Web action."
   },
   {
     "display_name": "AnimixStream",
@@ -122,12 +122,12 @@
   {
     "display_name": "AnimaHD",
     "value": "animahd",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/animahd.svg",
     "type": "anime",
     "hasSettings": true,
     "disabled": false,
-    "description": "Multi-audio anime site (WordPress vodi theme). Catalogue and search use the public WordPress REST API; details are read from the post. Metadata only: the pages expose no plain media URL, so no stream is offered."
+    "description": "Multi-audio anime site (WordPress vodi theme). Catalogue and search use the public WordPress REST API; details are read from the post and the per-season episode rows are listed from the page. Playback resolves through a third-party player this adapter does not decode, so no stream is offered."
   },
   {
     "display_name": "Hindi Anime",
