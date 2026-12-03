@@ -4,7 +4,7 @@ Installable Vega provider pack. The archive holds `manifest.json` at its root pl
 `dist/<provider>/<module>.js` bundles: the layout `ExtensionManager` fetches from
 a provider source.
 
-### Added: four anime providers
+### Added: anime providers
 
 | Provider | Kind | Approach |
 | --- | --- | --- |
@@ -12,6 +12,7 @@ a provider source.
 | HindiDubAnime | Hindi-dubbed anime | WordPress `kiranime` markup scraped server-side: catalogue, search, details and the inline episode list. |
 | AnimixStream | Hindi-dub anime streaming | Fully server-rendered site: catalogue, search, details and the episode grid are scraped. Only a plainly exposed MP4/HLS URL is played. |
 | AnimaHD | Multi-audio anime | Public WordPress REST API for catalogue and search; details and the per-season episode rows are read from the post page. Metadata only. |
+| Hindi Anime | Hindi/Tamil/Telugu-dubbed anime (Next.js App Router) | Server-rendered listings (`/latest`, `/popular`, `/movies`, `/genre/<slug>`) and detail page; search reads `sitemap.xml` because the site's own `/search` is client-rendered. Episode links come from the detail page. |
 
 Each ships with its own settings schema and a distinct SVG logo under
 `assets/providers/`.
@@ -22,11 +23,23 @@ CineFreak (`cinefreak`), ToonStream (`toonstream`), AniList (`anilist`) and
 Anime-Planet (`animeplanet`) are deleted from `providers/`, `dist/`,
 `assets/providers/`, `manifest.json`, the docs and their tests.
 
-### Added: three disabled stubs (honest, not faked)
+### Added: Hindi Anime (now enabled)
+
+Hindi Anime (`hindi-anime.com`) is a Next.js App Router site. Its listing routes
+(`/latest`, `/popular`, `/movies`, `/genre/<slug>`) and its `/anime/<slug>` detail
+page are **server-rendered**, so the catalogue, details and the episode list are
+read straight from the HTML response — earlier releases shipped this disabled on
+the assumption that the whole site was client-rendered, which the listing and
+detail routes disprove. The site's own `/search` page *is* client-rendered, so
+`getSearchPosts` reads the site's `sitemap.xml` instead. Episode pages pull their
+media from a separate cloud host (`cloud.hindi-anime.com`) with no plain MP4/HLS
+URL in the served HTML, so `getStream` returns `[]` and the source page opens
+through the Info screen's **Web** action.
+
+### Added: two disabled stubs (honest, not faked)
 
 | Provider | Why disabled |
 | --- | --- |
-| Hindi Anime (`hindi-anime.com`) | Client-rendered Next.js streaming shell; no server-rendered catalogue and no public API. |
 | HentaiCinema (`hentaicinema.com`) | Adult site, out of scope for this anime-focused collection; matches the existing adult/tube entries. |
 | The OG Pirate Bot (`theogpiratebot.online`) | Client-only React/Vite SPA; its documented `/api/*` routes return the app shell rather than data. |
 
@@ -70,7 +83,7 @@ URL. Decoding those payloads is out of scope, so the app's self-test will still
 stop at the *playback*/Streams stage for these providers even though catalog,
 posts, metadata and episodes now pass.
 
-### Enabled providers (5)
+### Enabled providers (6)
 
 | Provider | Kind | Playback |
 | --- | --- | --- |
@@ -79,6 +92,7 @@ posts, metadata and episodes now pass.
 | HindiDubAnime | anime | none; source page via the Web action |
 | AnimixStream | anime streaming | only where a plain MP4/HLS URL is exposed |
 | AnimaHD | anime metadata (REST) | none by design |
+| Hindi Anime | anime (Next.js, server-rendered listings/details) | none; source page via the Web action |
 
 ### Verification status
 
