@@ -16,6 +16,12 @@ a provider source.
 Each ships with its own settings schema and a distinct SVG logo under
 `assets/providers/`.
 
+### Removed: four providers
+
+CineFreak (`cinefreak`), ToonStream (`toonstream`), AniList (`anilist`) and
+Anime-Planet (`animeplanet`) are deleted from `providers/`, `dist/`,
+`assets/providers/`, `manifest.json`, the docs and their tests.
+
 ### Added: three disabled stubs (honest, not faked)
 
 | Provider | Why disabled |
@@ -35,19 +41,14 @@ fails with `ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED` (Media3 3003). Providers n
 longer emit that pseudo-type: when a site exposes no plain media URL they return
 an empty stream list, which renders Vega's normal "No Streams Available" state,
 and the source page remains reachable through the Info screen's **Web** action
-(`Info.webUrl`). Affected: the shared `webViewFallback` helper, AniKoto and
-AniList. The disabled adult adapters and their tests are intentionally left
-unchanged.
+(`Info.webUrl`). Affected: the shared `webViewFallback` helper and AniKoto. The
+disabled adult adapters and their tests are intentionally left unchanged.
 
-### Enabled providers (9)
+### Enabled providers (5)
 
 | Provider | Kind | Playback |
 | --- | --- | --- |
 | AniKoto | anime streaming | direct MP4/HLS where the site exposes it |
-| Anime-Planet | anime metadata | none by design |
-| AniList | anime metadata (GraphQL) | none by design |
-| CineFreak | movies / series | user-mediated WebView (Cloudflare gated) |
-| ToonStream | anime / cartoons | user-mediated WebView (page-JS player) |
 | HindiAnime | anime catalogue (JSON API) | none; source page via the Web action |
 | HindiDubAnime | anime | none; source page via the Web action |
 | AnimixStream | anime streaming | only where a plain MP4/HLS URL is exposed |
