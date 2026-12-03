@@ -26,10 +26,6 @@ Those gaps are listed under *Remaining limitations*.
 | Provider | Implemented | Build verified | Catalog verified | Search verified | Episode listing verified | Playback verified |
 | --- | --- | --- | --- | --- | --- | --- |
 | AniKoto (`anikoto`) | yes — catalog, posts, meta, episodes, stream, settings | CI | yes (real `#list-items .item` markup) | yes (real `/filter?keyword=` route) | yes (real signed `/ajax/episode/list` fragment) | **no** — server-chain resolution is unit-tested against the site's documented response shape; no live stream was played |
-| Anime-Planet (`animeplanet`) | yes — catalog, posts, meta, stream | CI | yes (real `a[href^='/anime/']` cards) | yes (real `/anime/all?name=` route) | n/a — no episodes | n/a — metadata only, no stream exists |
-| AniList (`anilist`) | yes — catalog, posts, meta, stream | CI | yes (public GraphQL API) | yes (public GraphQL API) | n/a — no episodes | n/a — metadata only |
-| CineFreak (`cinefreak`) | yes — catalog, posts, meta, episodes, stream | CI | yes (real `.movie-card` markup) | yes (WordPress `?s=` + `paged`) | yes (real inline `dataset` JSON) | **no** — player is Cloudflare Turnstile gated; source page opens through Info.webUrl |
-| ToonStream (`toonstream`) | yes — catalog, posts, meta, episodes, stream | CI | yes (real `article.post` / `h2.entry-title`) | yes (WordPress `?s=` + `paged`) | yes (real `ul#episode_by_temp`) | **no** — episode pages contain no media URL; source page opens through Info.webUrl |
 | HindiAnime (`hindianime`) | yes — catalog, posts, meta, stream, settings | CI | yes (real `/api/series.json`) | yes (title filter over the published JSON) | n/a — no episode route | n/a — metadata only; item links point at a third-party host this adapter never follows |
 | HindiDubAnime (`hindidubanime`) | yes — catalog, posts, meta, episodes, stream, settings | CI | yes (real `.kira-anime` cards) | yes (WordPress `?s=`) | yes (real inline episode grid) | **no** — episode player is an obfuscated third-party payload; source page opens through Info.webUrl |
 | AnimixStream (`animixstream`) | yes — catalog, posts, meta, episodes, stream, settings | CI | yes (real `a.card` markup) | yes (real `/search?q=`) | yes (real `.ep-grid`) | **no** — the player loads a third-party obfuscated bundle; only a plainly exposed MP4/HLS URL is returned, otherwise the empty state |
@@ -77,6 +73,18 @@ badges. Nothing is inferred from the title.
   scheme, so the adapter never scrapes them. Post pages expose no plain media
   URL, so `getStream` only passes through an explicitly supplied direct link.
 
+## Providers removed in v3.0.1
+
+These four were deleted from `providers/`, `dist/`, `assets/providers/`,
+`manifest.json`, the docs and their tests:
+
+| Provider | ID | Why removed |
+| --- | --- | --- |
+| CineFreak | `cinefreak` | Removed at the maintainer's request. |
+| ToonStream | `toonstream` | Removed at the maintainer's request. |
+| AniList | `anilist` | Removed at the maintainer's request. |
+| Anime-Planet | `animeplanet` | Removed at the maintainer's request. |
+
 ## Disabled providers
 
 | Provider | Reason |
@@ -107,13 +115,13 @@ player has no handler for a non-media stream type: it hands every `getStream()`
 link to Media3/ExoPlayer, so a source HTML page produced
 `ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED` (Media3 3003 / error 23003).
 
-The shared `webViewFallback` helper now returns `[]`, and AniKoto / AniList no
-longer emit the type. When a site exposes no plain media URL the provider
-returns an empty stream list, which renders the app's normal "No Streams
-Available" state; the source page stays reachable through the Info screen's
-**Web** action (`Info.webUrl`). The disabled adult adapters still emit the type
-and their tests still assert it; those modules and tests were deliberately left
-untouched by this change.
+The shared `webViewFallback` helper now returns `[]`, and AniKoto no longer
+emits the type. When a site exposes no plain media URL the provider returns an
+empty stream list, which renders the app's normal "No Streams Available" state;
+the source page stays reachable through the Info screen's **Web** action
+(`Info.webUrl`). The disabled adult adapters still emit the type and their tests
+still assert it; those modules and tests were deliberately left untouched by
+this change.
 
 ## Priority anime sites that could not be integrated
 
@@ -131,8 +139,7 @@ Each was checked before being dropped. None were added as fake entries.
 
 AniKoto was the one priority site with a server-rendered catalogue and a public,
 documented AJAX contract, so it is the only site-specific streaming adapter
-added for playback. Anime-Planet was added as a metadata-only provider because
-it genuinely has no playable streams.
+added for playback.
 
 ## Remaining limitations
 
@@ -146,10 +153,10 @@ it genuinely has no playable streams.
   failed at typecheck because the three disabled stubs declared `Promise<...>`
   return types on non-`async` functions; that is fixed, the disabled-provider
   contract tests were added, and the release-notes file the release step reads
-  (`.github/release-notes-v3.0.1.md`) now exists. Confirm the latest run under
+  (`.github/release-notes-v3.0.1.md`) exists. Confirm the latest run under
   the repository's Actions tab for the definitive status.
-- **Live sites change.** AniKoto, CineFreak, ToonStream, HindiDubAnime and
-  AnimixStream can change markup or domains at any time. The adapters fail
-  closed (`[]`) rather than fabricating results, but they can still break.
+- **Live sites change.** AniKoto, HindiDubAnime and AnimixStream can change
+  markup or domains at any time. The adapters fail closed (`[]`) rather than
+  fabricating results, but they can still break.
 - **AniKoto default domain may rotate.** Use the `baseUrlOverride` setting to
   point at the current host; only `anikoto` hosts are accepted.
