@@ -252,16 +252,17 @@ test("anikoto stream resolves the signed server chain to a direct HLS URL", asyn
   assert.match(streams[0].server, /HLS$/);
 });
 
-test("anikoto stream falls back to a WebView instead of inventing a URL", async () => {
+test("anikoto returns no stream instead of a non-media WebView entry", async () => {
   const { context } = makeContext({ [`${BASE}/watch/solo-leveling-season-2-3eukp/ep-1`]: SERIES_HTML });
   const streams = await load("anikoto", "stream").getStream({
     link: `${BASE}/watch/solo-leveling-season-2-3eukp/ep-1`,
     type: "series",
     providerContext: context,
   });
-  assert.equal(streams.length, 1);
-  assert.equal(streams[0].type, "webview");
-  assert.equal(streams[0].link, `${BASE}/watch/solo-leveling-season-2-3eukp/ep-1`);
+  // The page exposes no direct MP4/HLS and the player payload is encrypted.
+  // A "webview" entry would be handed to Media3/ExoPlayer and fail with
+  // ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED, so [] is returned instead.
+  assert.deepEqual(streams, []);
 });
 
 test("anikoto refuses foreign hosts and never returns downloads it cannot verify", async () => {
