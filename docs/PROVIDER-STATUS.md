@@ -26,10 +26,10 @@ Those gaps are listed under *Remaining limitations*.
 | Provider | Implemented | Build verified | Catalog verified | Search verified | Episode listing verified | Playback verified |
 | --- | --- | --- | --- | --- | --- | --- |
 | AniKoto (`anikoto`) | yes — catalog, posts, meta, episodes, stream, settings | CI | yes (real `#list-items .item` markup) | yes (real `/filter?keyword=` route) | yes (real signed `/ajax/episode/list` fragment) | **no** — server-chain resolution is unit-tested against the site's documented response shape; no live stream was played |
-| HindiAnime (`hindianime`) | yes — catalog, posts, meta, stream, settings | CI | yes (real `/api/series.json`) | yes (title filter over the published JSON) | n/a — no episode route | n/a — metadata only; item links point at a third-party host this adapter never follows |
-| HindiDubAnime (`hindidubanime`) | yes — catalog, posts, meta, episodes, stream, settings | CI | yes (real `.kira-anime` cards) | yes (WordPress `?s=`) | yes (real inline episode grid) | **no** — episode player is an obfuscated third-party payload; source page opens through Info.webUrl |
+| HindiAnime (`hindianime`) | yes — catalog, posts, meta, stream, settings | CI | yes (real `/api/catalog.json`) | yes (title filter over the published JSON) | n/a — no episode route | n/a — metadata only; item links point at a third-party host this adapter never follows |
+| HindiDubAnime (`hindidubanime`) | yes — catalog, posts, meta, episodes, stream, settings | CI | yes (real `.kira-anime` cards) | yes (WordPress `?s=`) | yes (real `.swiper-episode-anime` slides) | **no** — episode player is an obfuscated third-party payload; source page opens through Info.webUrl |
 | AnimixStream (`animixstream`) | yes — catalog, posts, meta, episodes, stream, settings | CI | yes (real `a.card` markup) | yes (real `/search?q=`) | yes (real `.ep-grid`) | **no** — the player loads a third-party obfuscated bundle; only a plainly exposed MP4/HLS URL is returned, otherwise the empty state |
-| AnimaHD (`animahd`) | yes — catalog, posts, meta, stream, settings | CI | yes (WordPress REST API) | yes (REST `search` parameter) | n/a — no episode route | n/a — metadata only; pages expose no plain media URL |
+| AnimaHD (`animahd`) | yes — catalog, posts, meta, episodes, stream, settings | CI | yes (WordPress REST API) | yes (REST `search` parameter) | yes (real `.app-ep-row-item` rows) | **no** — the post lists episodes; playback resolves through a third-party player this adapter does not decode |
 
 ### AniKoto detail
 
@@ -52,14 +52,16 @@ badges. Nothing is inferred from the title.
 
 ### New in v3.0.1 detail
 
-- **HindiAnime** reads the site's own `/api/series.json`. The stored item link
+- **HindiAnime** reads the site's own `/api/catalog.json` (`movies` and `series`
+  arrays). The stored item link
   points at a third-party host (`watchanimeworld.one`, `desidubanime.me`) which
   the adapter never fetches; the card instead points at the site's own
   `/detail.html?link=&title=` route. The `streamtape.com` shortener the JSON
   exposes is never resolved. Catalogue only.
 - **HindiDubAnime** scrapes the `kiranime` theme. Two sibling anchors share the
   same href per card (an image overlay inside `.kira-anime` and the `<h2>`
-  title), so the parser merges title and image by href. Episode pages embed a
+  title), so the parser merges title and image by href. Episode links come from
+  the theme's `.swiper-episode-anime` slides. Episode pages embed a
   `ravok.buzz` jwplayer host with an eval-packed payload; no plain media URL is
   exposed, so `getStream` returns `[]`.
 - **AnimixStream** is fully server-rendered: listing, search, detail (with
@@ -70,8 +72,10 @@ badges. Nothing is inferred from the title.
 - **AnimaHD** uses the public WordPress REST API
   (`/wp-json/wp/v2/posts?search=&_embed`) and resolves a category slug to its
   numeric id before listing. Archive pages obfuscate links with a `sec_route`
-  scheme, so the adapter never scrapes them. Post pages expose no plain media
-  URL, so `getStream` only passes through an explicitly supplied direct link.
+  scheme, so the adapter never scrapes them. The post page also renders the full
+  per-season episode list as `a.app-ep-row-item` rows, which `getEpisodes` reads
+  via the `.gdrive-ep-meta` labels. Playback still resolves through a third-party
+  player, so `getStream` only passes through an explicitly supplied direct link.
 
 ## Providers removed in v3.0.1
 
