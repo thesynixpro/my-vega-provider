@@ -12,8 +12,8 @@ packages, no Node built-ins, and no framework APIs beyond the interfaces in
 
 | Change | Detail |
 | --- | --- |
-| **Four anime providers added** | HindiAnime (public JSON API), HindiDubAnime (WordPress `kiranime` scrape), AnimixStream (fully server-rendered scrape) and AnimaHD (WordPress REST API). Each ships a settings schema and a distinct SVG logo. |
-| **Three disabled stubs added** | Hindi Anime, HentaiCinema and The OG Pirate Bot are shipped `disabled` with an honest `note`, because their content cannot be read reliably (client-only rendering / adult scope). They return no data — never a fake integration. |
+| **Five anime providers added** | HindiAnime (public JSON API), HindiDubAnime (WordPress `kiranime` scrape), AnimixStream (fully server-rendered scrape), AnimaHD (WordPress REST API) and Hindi Anime (server-rendered Next.js listings/details). Each ships a settings schema and a distinct SVG logo. |
+| **Two disabled stubs added** | HentaiCinema and The OG Pirate Bot are shipped `disabled` with an honest `note`, because their content cannot be read reliably (adult scope / client-only SPA). They return no data — never a fake integration. Hindi Anime was drafted as a third stub but turned out to be server-rendered, so it now ships as a real adapter. |
 | **Four providers removed** | CineFreak (`cinefreak`), ToonStream (`toonstream`), AniList (`anilist`) and Anime-Planet (`animeplanet`) are deleted from `providers/`, `dist/`, `assets/providers/`, `manifest.json`, the docs and their tests. |
 | **Non-playable "webview" stream type removed** | Several adapters used to return a `type: "webview"` stream entry. Vega hands every `getStream()` link to Media3/ExoPlayer, which fails on a non-media URL (`ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED`). Providers now return `[]` when a site exposes no plain media URL, which renders the app's normal "No Streams Available" state, and the source page stays reachable through the Info screen's **Web** action (`Info.webUrl`). |
 
@@ -36,7 +36,7 @@ packages, no Node built-ins, and no framework APIs beyond the interfaces in
 | HindiDubAnime | `hindidubanime` | yes | Hindi-dubbed anime | none — episode player payload is obfuscated; source page via the Web action |
 | AnimixStream | `animixstream` | yes | Hindi-dub anime streaming | only where a plain MP4/HLS URL is exposed, else none |
 | AnimaHD | `animahd` | yes | multi-audio anime (REST) | none — metadata only |
-| Hindi Anime | `hindi-anime` | disabled | client-rendered Next.js | not implemented — no server-rendered data |
+| Hindi Anime | `hindi-anime` | yes | server-rendered Next.js (listings/details) | none — episode media sits on a separate cloud host with no plain URL; source page via the Web action |
 | HentaiCinema | `hentaicinema` | disabled | adult | out of scope for this anime-focused collection |
 | The OG Pirate Bot | `theogpiratebot` | disabled | client-only SPA | not implemented — API routes return the app shell |
 | XNXX | `xnxx` | disabled | tube | unchanged adapter |
