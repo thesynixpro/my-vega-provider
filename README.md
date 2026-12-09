@@ -8,12 +8,19 @@ injected `providerContext` (`axios`, `cheerio`, `kvStore`); no third-party
 packages, no Node built-ins, and no framework APIs beyond the interfaces in
 `providers/types.ts`.
 
+The manifest enables **13 implemented providers**. Vega hides entries with
+`disabled: true`, so the seven existing adult/tube adapters must also be enabled
+to appear in its provider list. Only the three unimplemented placeholders
+(Crunchyroll, HentaiCinema and The OG Pirate Bot) remain disabled. After this
+manifest is published to your provider source, refresh that source in Vega to
+load the expanded list; a local edit does not update a GitHub-hosted source.
+
 ## What changed in v3.0.1
 
 | Change | Detail |
 | --- | --- |
 | **Five anime providers added** | HindiAnime (public JSON API), HindiDubAnime (WordPress `kiranime` scrape), AnimixStream (fully server-rendered scrape), AnimaHD (WordPress REST API) and Hindi Anime (server-rendered Next.js listings/details). Each ships a settings schema and a distinct SVG logo. |
-| **Two disabled stubs added** | HentaiCinema and The OG Pirate Bot are shipped `disabled` with an honest `note`, because their content cannot be read reliably (adult scope / client-only SPA). They return no data — never a fake integration. Hindi Anime was drafted as a third stub but turned out to be server-rendered, so it now ships as a real adapter. |
+| **Two disabled stubs added** | HentaiCinema and The OG Pirate Bot are shipped `disabled` with a `note` because their adapters return no data (unimplemented placeholder / client-only SPA). Hindi Anime was drafted as a third stub but turned out to be server-rendered, so it now ships as a real adapter. |
 | **Four providers removed** | CineFreak (`cinefreak`), ToonStream (`toonstream`), AniList (`anilist`) and Anime-Planet (`animeplanet`) are deleted from `providers/`, `dist/`, `assets/providers/`, `manifest.json`, the docs and their tests. |
 | **Non-playable "webview" stream type removed** | Several adapters used to return a `type: "webview"` stream entry. Vega hands every `getStream()` link to Media3/ExoPlayer, which fails on a non-media URL (`ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED`). Providers now return `[]` when a site exposes no plain media URL, which renders the app's normal "No Streams Available" state, and the source page stays reachable through the Info screen's **Web** action (`Info.webUrl`). |
 
@@ -37,15 +44,15 @@ packages, no Node built-ins, and no framework APIs beyond the interfaces in
 | AnimixStream | `animixstream` | yes | Hindi-dub anime streaming | only where a plain MP4/HLS URL is exposed, else none |
 | AnimaHD | `animahd` | yes | multi-audio anime (REST) | none — metadata only |
 | Hindi Anime | `hindi-anime` | yes | server-rendered Next.js (listings/details) | none — episode media sits on a separate cloud host with no plain URL; source page via the Web action |
-| HentaiCinema | `hentaicinema` | disabled | adult | out of scope for this anime-focused collection |
+| HentaiCinema | `hentaicinema` | disabled | adult | unimplemented placeholder; no catalogue or streams |
 | The OG Pirate Bot | `theogpiratebot` | disabled | client-only SPA | not implemented — API routes return the app shell |
-| XNXX | `xnxx` | disabled | tube | unchanged adapter |
-| XVideos | `xvideos` | disabled | tube | unchanged adapter |
-| Eporner | `eporner` | disabled | tube | unchanged adapter |
-| Pornhub | `pornhub` | disabled | tube | unchanged adapter |
-| Hanime | `hanime` | disabled | hentai | unchanged adapter |
-| HentaiHeaven | `hentaiheaven` | disabled | hentai | unchanged adapter |
-| CosXplay | `cosxplay` | disabled | cosplay tube | unchanged adapter |
+| XNXX | `xnxx` | yes | tube | unchanged adapter |
+| XVideos | `xvideos` | yes | tube | unchanged adapter |
+| Eporner | `eporner` | yes | tube | unchanged adapter |
+| Pornhub | `pornhub` | yes | tube | unchanged adapter |
+| Hanime | `hanime` | yes | hentai | unchanged adapter |
+| HentaiHeaven | `hentaiheaven` | yes | hentai | unchanged adapter |
+| CosXplay | `cosxplay` | yes | cosplay tube | unchanged adapter |
 | Crunchyroll | `crunchyroll` | disabled | licensed streaming | not implemented — DRM and login gated |
 
 Per-provider verification states, skip reasons and limitations are documented

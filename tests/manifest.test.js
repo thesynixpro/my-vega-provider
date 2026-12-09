@@ -56,9 +56,12 @@ test("all seven YouTube providers are gone and cannot reappear", () => {
 test("the reviewed catalogue is enabled and free of broken duplicates", () => {
   const byValue = new Map(manifest.map((entry) => [entry.value, entry]));
 
-  for (const id of ["anikoto", "hindianime", "hindidubanime", "animixstream", "animahd", "hindi-anime"]) {
+  // Vega filters disabled entries out of its provider list. Every implemented
+  // adapter must remain discoverable, including the seven existing adult ones.
+  for (const id of ["anikoto", "hindianime", "hindidubanime", "animixstream", "animahd", "hindi-anime",
+    "xnxx", "xvideos", "eporner", "pornhub", "hanime", "hentaiheaven", "cosxplay"]) {
     assert.ok(byValue.has(id), `${id} is missing`);
-    assert.equal(byValue.get(id).disabled, false, `${id} must be enabled in v3.0.1`);
+    assert.equal(byValue.get(id).disabled, false, `${id} must be visible in Vega's provider list`);
   }
 
   // The four providers removed in v3.0.1 must not reappear in the manifest or on disk.
@@ -71,6 +74,13 @@ test("the reviewed catalogue is enabled and free of broken duplicates", () => {
   assert.equal(new Set(icons).size, icons.length, "two providers share the same icon URL");
 });
 
-test("at least one provider is enabled so the Provider Manager is not empty", () => {
-  assert.ok(manifest.some((entry) => entry.disabled === false));
+test("only unimplemented placeholders are hidden, each with a reason", () => {
+  const disabled = manifest.filter((entry) => entry.disabled);
+  assert.deepEqual(disabled.map((entry) => entry.value).sort(), [
+    "crunchyroll", "hentaicinema", "theogpiratebot",
+  ]);
+  for (const entry of disabled) {
+    assert.equal(typeof entry.note, "string");
+    assert.ok(entry.note.trim(), `${entry.value} must explain why it is disabled`);
+  }
 });

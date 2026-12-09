@@ -4,6 +4,15 @@ Installable Vega provider pack. The archive holds `manifest.json` at its root pl
 `dist/<provider>/<module>.js` bundles: the layout `ExtensionManager` fetches from
 a provider source.
 
+### Fixed: missing entries in Vega's provider list
+
+Enabled the seven implemented adapters XNXX, XVideos, Eporner, Pornhub, Hanime,
+HentaiHeaven and CosXplay. They were marked `disabled: true`, which hides them
+from Vega's provider list. The manifest now has 13 enabled providers; only the
+three unimplemented placeholders remain disabled. Refresh the provider source
+after the updated manifest is published. Manifest regression tests now cover
+the full implemented list instead of merely requiring one enabled entry.
+
 ### Added: anime providers
 
 | Provider | Kind | Approach |
@@ -40,7 +49,7 @@ through the Info screen's **Web** action.
 
 | Provider | Why disabled |
 | --- | --- |
-| HentaiCinema (`hentaicinema.com`) | Adult site, out of scope for this anime-focused collection; matches the existing adult/tube entries. |
+| HentaiCinema (`hentaicinema.com`) | Unimplemented placeholder; returns no catalogue, search results or streams. |
 | The OG Pirate Bot (`theogpiratebot.online`) | Client-only React/Vite SPA; its documented `/api/*` routes return the app shell rather than data. |
 
 These adapters return no data and are surfaced only so the intent is documented;
@@ -55,7 +64,8 @@ longer emit that pseudo-type: when a site exposes no plain media URL they return
 an empty stream list, which renders Vega's normal "No Streams Available" state,
 and the source page remains reachable through the Info screen's **Web** action
 (`Info.webUrl`). Affected: the shared `webViewFallback` helper and AniKoto. The
-disabled adult adapters and their tests are intentionally left unchanged.
+existing adult adapters and their stream tests are unchanged; their non-media
+fallbacks remain a playback limitation after the provider visibility fix.
 
 ### Fixed: live-site markup drift (catalogue + episodes)
 
@@ -83,7 +93,7 @@ URL. Decoding those payloads is out of scope, so the app's self-test will still
 stop at the *playback*/Streams stage for these providers even though catalog,
 posts, metadata and episodes now pass.
 
-### Enabled providers (6)
+### Enabled providers (13)
 
 | Provider | Kind | Playback |
 | --- | --- | --- |
@@ -93,6 +103,13 @@ posts, metadata and episodes now pass.
 | AnimixStream | anime streaming | only where a plain MP4/HLS URL is exposed |
 | AnimaHD | anime metadata (REST) | none by design |
 | Hindi Anime | anime (Next.js, server-rendered listings/details) | none; source page via the Web action |
+| XNXX | tube | existing stream resolver; live playback unverified |
+| XVideos | tube | existing stream resolver; live playback unverified |
+| Eporner | tube | existing stream resolver; live playback unverified |
+| Pornhub | tube | existing stream resolver; live playback unverified |
+| Hanime | hentai | existing stream resolver; live playback unverified |
+| HentaiHeaven | hentai | existing stream resolver; live playback unverified |
+| CosXplay | cosplay tube | existing stream resolver; live playback unverified |
 
 ### Verification status
 

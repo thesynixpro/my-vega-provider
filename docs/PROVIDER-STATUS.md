@@ -98,14 +98,21 @@ These four were deleted from `providers/`, `dist/`, `assets/providers/`,
 | AniList | `anilist` | Removed at the maintainer's request. |
 | Anime-Planet | `animeplanet` | Removed at the maintainer's request. |
 
+## Provider visibility
+
+Vega excludes entries with `disabled: true` from its provider list. All 13
+implemented adapters are enabled in the manifest, including XNXX, XVideos,
+Eporner, Pornhub, Hanime, HentaiHeaven and CosXplay. Those seven were previously
+hidden by an anime-only default despite having implementations and offline
+tests. Enabling discovery does not establish live playback verification.
+
 ## Disabled providers
 
 | Provider | Reason |
 | --- | --- |
 | Crunchyroll (`crunchyroll`) | The catalogue is DRM-protected and login/subscription gated. Implementing it would require bypassing DRM and authentication, which this project does not do. Disabled and documented instead of shipping a fake adapter. |
-| HentaiCinema (`hentaicinema`) | Adult site, out of scope for this anime-focused collection. The adapter is preserved but returns no data, matching the existing adult/tube entries; it never surfaces adult titles, images or fixtures. |
+| HentaiCinema (`hentaicinema`) | Unimplemented placeholder: the adapter returns no catalogue, search results or streams. |
 | The OG Pirate Bot (`theogpiratebot`) | Client-only React/Vite SPA whose documented `/api/*` routes return the app shell rather than data. No catalogue or metadata can be read, so it is shipped disabled instead of guessing an endpoint. |
-| XNXX, XVideos, Eporner, Pornhub, Hanime, HentaiHeaven, CosXplay | Adult/tube providers that are out of scope for this anime-focused release. Their adapters are preserved and their automated tests still run; they are disabled by default and can be enabled manually. |
 
 ## Providers removed in v3.0.0
 
@@ -131,9 +138,10 @@ The shared `webViewFallback` helper now returns `[]`, and AniKoto no longer
 emits the type. When a site exposes no plain media URL the provider returns an
 empty stream list, which renders the app's normal "No Streams Available" state;
 the source page stays reachable through the Info screen's **Web** action
-(`Info.webUrl`). The disabled adult adapters still emit the type and their tests
-still assert it; those modules and tests were deliberately left untouched by
-this change.
+(`Info.webUrl`). The existing adult adapters still emit the type and their tests
+still assert it; their stream modules were left untouched by the discovery fix.
+Those fallback entries remain a playback limitation even though the providers
+are now visible.
 
 ## The provider self-test: why these five stop at the Streams stage
 

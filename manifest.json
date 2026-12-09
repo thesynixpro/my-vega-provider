@@ -6,8 +6,8 @@
     "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/xnxx.svg",
     "type": "global",
     "hasSettings": true,
-    "disabled": true,
-    "note": "Disabled by default in this anime-focused collection. The adapter is unchanged and can be enabled manually."
+    "disabled": false,
+    "description": "Existing XNXX adapter for catalogue browsing, search, metadata and stream resolution."
   },
   {
     "display_name": "XVideos",
@@ -16,8 +16,8 @@
     "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/xvideos.svg",
     "type": "global",
     "hasSettings": true,
-    "disabled": true,
-    "note": "Disabled by default in this anime-focused collection. The adapter is unchanged and can be enabled manually."
+    "disabled": false,
+    "description": "Existing XVideos adapter for catalogue browsing, search, metadata and stream resolution."
   },
   {
     "display_name": "Eporner",
@@ -26,8 +26,8 @@
     "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/eporner.svg",
     "type": "global",
     "hasSettings": true,
-    "disabled": true,
-    "note": "Disabled by default in this anime-focused collection. The adapter is unchanged and can be enabled manually."
+    "disabled": false,
+    "description": "Existing Eporner adapter for catalogue browsing, search, metadata and stream resolution."
   },
   {
     "display_name": "Pornhub",
@@ -36,8 +36,8 @@
     "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/pornhub.svg",
     "type": "global",
     "hasSettings": true,
-    "disabled": true,
-    "note": "Disabled by default in this anime-focused collection. The adapter is unchanged and can be enabled manually."
+    "disabled": false,
+    "description": "Existing Pornhub adapter for catalogue browsing, search, metadata and stream resolution."
   },
   {
     "display_name": "Hanime",
@@ -46,8 +46,8 @@
     "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/hanime.svg",
     "type": "global",
     "hasSettings": true,
-    "disabled": true,
-    "note": "Disabled by default in this anime-focused collection. The adapter is unchanged and can be enabled manually."
+    "disabled": false,
+    "description": "Existing Hanime adapter for catalogue browsing, search, metadata and stream resolution."
   },
   {
     "display_name": "HentaiHeaven",
@@ -56,8 +56,8 @@
     "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/hentaiheaven.svg",
     "type": "global",
     "hasSettings": true,
-    "disabled": true,
-    "note": "Disabled by default in this anime-focused collection. The adapter is unchanged and can be enabled manually."
+    "disabled": false,
+    "description": "Existing HentaiHeaven adapter for catalogue browsing, search, metadata and stream resolution."
   },
   {
     "display_name": "CosXplay",
@@ -66,8 +66,8 @@
     "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/cosxplay.svg",
     "type": "global",
     "hasSettings": true,
-    "disabled": true,
-    "note": "Disabled by default in this anime-focused collection. The adapter is unchanged and can be enabled manually."
+    "disabled": false,
+    "description": "Existing CosXplay adapter for catalogue browsing, search, metadata and stream resolution."
   },
   {
     "display_name": "Crunchyroll",
@@ -147,7 +147,7 @@
     "type": "global",
     "hasSettings": false,
     "disabled": true,
-    "note": "Disabled by default: this is an adult site and is out of scope for this anime-focused collection. The adapter is preserved but disabled, matching the existing adult/tube entries."
+    "note": "Disabled: this adapter is an unimplemented placeholder. It returns no catalogue, search results or streams."
   },
   {
     "display_name": "The OG Pirate Bot",
