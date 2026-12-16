@@ -295,12 +295,17 @@ export const getStream = async function ({
   );
   const retries = await readNumberSetting(providerContext, "retryAttempts", DEFAULT_RETRIES);
   const includeHls = await readBoolSetting(providerContext, "includeHls", true);
+  const includeEmbedPlayer = await readBoolSetting(providerContext, "includeEmbedPlayer", true);
   const allowed = await providerContext.kvStore.get<unknown>("allowedResolutions");
   const allowedList = Array.isArray(allowed)
     ? allowed.map(function (value) {
         return String(value);
       })
     : [];
+  const preferredRaw = await providerContext.kvStore.get<unknown>("preferredQuality");
+  const preferredNumber = Number(preferredRaw);
+  const preferredHeight =
+    Number.isFinite(preferredNumber) && preferredNumber > 0 ? Math.round(preferredNumber) : 0;
   const timeoutMs = Math.round(timeoutSecs) * 1000;
   const retryCount = Math.round(retries);
 
@@ -399,6 +404,11 @@ export const getStream = async function ({
   // then highest quality first for streaming, lowest first for downloads.
   entries.sort(function (a, b) {
     if (a.tier !== b.tier) return b.tier - a.tier;
+    if (preferredHeight) {
+      const aPref = a.height === preferredHeight ? 1 : 0;
+      const bPref = b.height === preferredHeight ? 1 : 0;
+      if (aPref !== bPref) return bPref - aPref;
+    }
     if (isDownload) return a.height - b.height;
     return b.height - a.height;
   });
@@ -410,7 +420,7 @@ export const getStream = async function ({
   // playable sources; otherwise the single webview fallback below is returned so
   // the player never receives an entry that resolves to nothing.
   const embedStream = embedUrl(html);
-  if (embedStream && streams.length && !isDownload) {
+  if (includeEmbedPlayer && embedStream && streams.length && !isDownload) {
     streams.push({
       server: BRAND + "-Embed",
       link: embedStream,

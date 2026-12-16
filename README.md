@@ -49,7 +49,7 @@ load the expanded list; a local edit does not update a GitHub-hosted source.
 | XNXX | `xnxx` | yes | tube | unchanged adapter |
 | XVideos | `xvideos` | yes | tube | unchanged adapter |
 | Eporner | `eporner` | yes | tube | unchanged adapter |
-| Pornhub | `pornhub` | yes | tube | unchanged adapter |
+| Pornhub | `pornhub` | yes | tube | webmasters JSON + HTML fallback, HLS/MP4 resolution |
 | Hanime | `hanime` | yes | hentai | unchanged adapter |
 | HentaiHeaven | `hentaiheaven` | yes | hentai | unchanged adapter |
 | CosXplay | `cosxplay` | yes | cosplay tube | unchanged adapter |

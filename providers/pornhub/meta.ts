@@ -114,6 +114,52 @@ function firstThumb(video: any): string {
   return typeof thumb === "string" ? thumb : typeof video.image === "string" ? video.image : "";
 }
 
+function firstSelectorText($: any, selectors: string[]): string {
+  for (let i = 0; i < selectors.length; i++) {
+    const text = normalizeTitle($(selectors[i]).first().text());
+    if (text) return text;
+  }
+  return "";
+}
+
+function jsonLdViews(video: any): string {
+  if (!video || !video.interactionStatistic) return "";
+  const stats = Array.isArray(video.interactionStatistic)
+    ? video.interactionStatistic
+    : [video.interactionStatistic];
+  for (let i = 0; i < stats.length; i++) {
+    const stat = stats[i];
+    if (!stat || typeof stat !== "object") continue;
+    const count = stat.userInteractionCount;
+    if (count !== undefined && count !== null && String(count).trim()) return String(count).trim();
+  }
+  return "";
+}
+
+function jsonLdRating(video: any): string {
+  if (!video || !video.aggregateRating || typeof video.aggregateRating !== "object") return "";
+  const value = video.aggregateRating.ratingValue;
+  if (value === undefined || value === null || !String(value).trim()) return "";
+  const rating = String(value).trim();
+  return /%$/.test(rating) ? rating : rating + "%";
+}
+
+function jsonLdUploader(video: any): string {
+  if (!video || !video.author) return "";
+  if (typeof video.author === "string") return normalizeTitle(video.author);
+  if (typeof video.author === "object") {
+    return normalizeTitle(video.author.name || video.author.alternateName || "");
+  }
+  return "";
+}
+
+function jsonLdUploadDate(video: any): string {
+  if (!video) return "";
+  const raw = typeof video.uploadDate === "string" ? video.uploadDate : "";
+  const match = raw.match(/\d{4}-\d{2}-\d{2}/);
+  return match ? match[0] : "";
+}
+
 export const getMeta = async function ({
   link,
   providerContext,
@@ -175,9 +221,34 @@ export const getMeta = async function ({
     decodeEntities(metaContent($, "og:description")),
     video && decodeEntities(video.description),
   ]);
+  const views = firstNonEmpty([
+    jsonLdViews(video),
+    firstSelectorText($, [".views var", ".views", ".videoViews", ".video-views", "[class*='viewCount']"]),
+  ]);
+  const rating = firstNonEmpty([
+    jsonLdRating(video),
+    firstSelectorText($, [".ratingBox .percent", ".rating-container .percent", ".ratingInfo .percent", ".percent"]),
+  ]);
+  const uploader = firstNonEmpty([
+    jsonLdUploader(video),
+    firstSelectorText($, [
+      ".usernameBadgesWrapper a",
+      ".video-detailed-info a[href*='/users/']",
+      "a[href*='/users/']",
+      "a[href*='/channels/']",
+    ]),
+  ]);
+  const uploadDate = firstNonEmpty([
+    jsonLdUploadDate(video),
+    firstSelectorText($, [".video-detailed-info time", ".uploadDate", ".videoInfo time"]),
+  ]);
   const parts: string[] = [];
   if (description) parts.push(description);
   if (duration) parts.push("Duration: " + duration);
+  if (views) parts.push("Views: " + views);
+  if (rating) parts.push("Rating: " + rating);
+  if (uploader) parts.push("Uploader: " + uploader);
+  if (uploadDate) parts.push("Uploaded: " + uploadDate);
   if (tags.length) parts.push("Tags: " + tags.slice(0, 8).join(", "));
   if (!parts.length) {
     parts.push(BRAND + " video. Open the source page for the full description.");

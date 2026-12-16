@@ -41,6 +41,13 @@ export const getSettingsSchema = async function ({
       defaultValue: true,
     },
     {
+      key: "includeEmbedPlayer",
+      type: "toggle",
+      label: "Show embed player option",
+      description: "Add the website's embedded player as a last-resort entry",
+      defaultValue: true,
+    },
+    {
       key: "baseUrlOverride",
       type: "text",
       label: "Custom Domain / Mirror URL",

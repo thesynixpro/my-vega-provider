@@ -25,6 +25,25 @@ function absoluteUrl(baseUrl: string, value: unknown): string {
   return baseUrl + (raw.charAt(0) === "/" ? raw : "/" + raw);
 }
 
+function firstThumbSource(thumbs: unknown): string {
+  if (!Array.isArray(thumbs)) {
+    if (thumbs && typeof thumbs === "object") {
+      const single = thumbs as any;
+      return String(single.src || single.url || single.thumb || single.thumbnail || "");
+    }
+    return "";
+  }
+  for (let i = 0; i < thumbs.length; i++) {
+    const entry = thumbs[i];
+    if (typeof entry === "string" && entry.trim()) return entry.trim();
+    if (entry && typeof entry === "object") {
+      const source = entry.src || entry.url || entry.thumb || entry.thumbnail;
+      if (typeof source === "string" && source.trim()) return source.trim();
+    }
+  }
+  return "";
+}
+
 function videoArray(payload: any): any[] {
   if (!payload) return [];
   if (Array.isArray(payload)) {
@@ -52,13 +71,13 @@ export function parseListing(payload: any, baseUrl: string = "https://www.pornhu
     const title = decodeEntities(normalizeTitle(
       video.title || video.video_title || video.name || video.alt || video.videoTitle,
     ));
-    const viewkey = video.viewkey || video.vkey || video.video_key || video.videoKey;
+    const viewkey = video.viewkey || video.vkey || video.video_key || video.videoKey || video.video_id;
     const rawLink = video.url || video.video_url || video.link || video.videoUrl ||
       video.video_page_url || video.page_url || (viewkey ? "/view_video.php?viewkey=" + viewkey : "");
     const link = absoluteUrl(baseUrl, rawLink);
     if (!title || !link || !/(?:\/view_video\.php\?viewkey=|\/video\?viewkey=)/i.test(link)) continue;
     const thumb = video.default_thumb || video.thumb || video.thumbnail || video.image ||
-      video.preview || video.thumb_url || video.thumbnail_url;
+      video.preview || video.thumb_url || video.thumbnail_url || firstThumbSource(video.thumbs);
     const post: Post = { title, link, image: absoluteUrl(baseUrl, thumb) };
     const label = durationLabel(parseDurationSeconds(video.duration || video.length || video.video_duration || video.duration_seconds));
     if (label) post.tag = label;
@@ -100,7 +119,7 @@ function appendFilter(filter: string, params: string[]): void {
   if (separator > 0) {
     const key = clean.slice(0, separator).trim().toLowerCase();
     const value = clean.slice(separator + 1).trim();
-    if (value && ["ordering", "category", "search", "tags"].indexOf(key) >= 0) {
+    if (value && ["ordering", "category", "search", "tags", "pornstar", "model", "hd", "production", "featured"].indexOf(key) >= 0) {
       params.push(key + "=" + encodeURIComponent(value).replace(/%20/g, "+"));
       return;
     }
