@@ -62,15 +62,34 @@ async function fetchEpisodeListFragment(
   }
 }
 
+function episodeUrlFromAnchor(
+  anchor: any,
+  pageUrl: string,
+  cleanNum: (value: unknown) => string,
+): string {
+  const num = cleanNum(anchor.attr("data-num") || anchor.text());
+  const rawHref = cleanText(anchor.attr("href"));
+  if (rawHref && rawHref !== "#" && !/^javascript:/i.test(rawHref)) {
+    const href = absoluteUrl(rawHref, pageUrl);
+    if (href && isAnikotoHost(href) && /\/ep-\d+/i.test(href)) return href;
+  }
+  // Current AniKoto markup uses href="#" plus data-num/data-slug and opens the
+  // episode with an AJAX call. Rebuild the stable /watch/<slug>/ep-<n> URL.
+  if (!/^\d+$/.test(num)) return "";
+  const watchBase = pageUrl.match(/\/watch\/[^/?#]+/i);
+  if (!watchBase) return "";
+  return absoluteUrl(watchBase[0] + "/ep-" + num, pageUrl);
+}
+
 function parseEpisodeAnchors(fragmentHtml: string, context: ProviderContext, pageUrl: string): EpisodeLink[] {
   const $ = context.cheerio.load(fragmentHtml);
   const episodes: EpisodeLink[] = [];
   const seen: Record<string, boolean> = {};
 
-  $("a[data-num], a[href*='/watch/']").each((_index: number, element: any) => {
+  $("a[data-num], a[data-id], a[href*='/watch/']").each((_index: number, element: any) => {
     const anchor = $(element);
-    const href = absoluteUrl(anchor.attr("href"), pageUrl);
-    if (!href || !isAnikotoHost(href) || seen[href]) return;
+    const href = episodeUrlFromAnchor(anchor, pageUrl, cleanText);
+    if (!href || seen[href]) return;
     const num = cleanText(anchor.attr("data-num") || anchor.text());
     const title = /^\d+$/.test(num) ? "Episode " + num : cleanText(anchor.attr("title") || anchor.text()) || "Episode";
     seen[href] = true;

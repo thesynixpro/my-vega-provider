@@ -1,8 +1,22 @@
 import type { ProviderContext, Stream } from "../types";
-import { PROVIDER_NAME, absoluteUrl, cleanText, fetchHtml, isAnikotoHost, readSettings, signId } from "./common";
+import {
+  PROVIDER_NAME,
+  absoluteUrl,
+  aes256CbcDecryptBase64Url,
+  cleanText,
+  fetchHtml,
+  isAnikotoHost,
+  readSettings,
+  signId,
+} from "./common";
 import { ajaxUrl } from "./episodes";
 
 const MEDIA_PATTERN = /https?:\/\/[^\s"'<>\\]+?\.(?:mp4|m3u8)(?:\?[^\s"'<>\\]*)?/gi;
+
+// Defaults published by MegaPlay's e1-player. They are re-read from the
+// player's own script when it is reachable, so a rotation keeps working.
+const MEGAPLAY_DEFAULT_KEY = "i?LMTAx0Q6,:}50U";
+const MEGAPLAY_DEFAULT_IV = "W0;27ToaUpl_P%'c";
 
 function mediaUrlsFromHtml(html: string, baseUrl: string): string[] {
   const found: string[] = [];
@@ -30,6 +44,120 @@ function animeIdFromHtml(html: string): string {
     String(html).match(/id="watch-main"[^>]*data-id="(\d+)"/i) ||
     String(html).match(/class="ani poster tip"\s+data-tip="(\d+)"/i);
   return match ? match[1] : "";
+}
+
+function megaPlayerId(html: string): string {
+  const tagged = String(html).match(/id="megaplay-player"[^>]*data-id="([^"]+)"/i) ||
+    String(html).match(/data-id="([^"]+)"[^>]*id="megaplay-player"/i);
+  if (tagged) return tagged[1];
+  const generic = String(html).match(/(?:id="[^"]*player[^"]*"|class="[^"]*player[^"]*")[^>]*data-id="([^"]+)"/i);
+  return generic ? generic[1] : "";
+}
+
+function megaBaseUrl(html: string, embedUrl: string): string {
+  const inline = String(html).match(/base_url\s*[:=]\s*['"]([^'"]+)['"]/i);
+  if (inline && /^https?:\/\//i.test(inline[1])) return inline[1];
+  try {
+    return new URL(embedUrl).origin + "/";
+  } catch (_error) {
+    return "";
+  }
+}
+
+async function megaSourceKeys(
+  embedHtml: string,
+  embedUrl: string,
+  context: ProviderContext,
+  timeoutMs: number,
+): Promise<{ key: string; iv: string }> {
+  const fallback = { key: MEGAPLAY_DEFAULT_KEY, iv: MEGAPLAY_DEFAULT_IV };
+  const scripts = String(embedHtml).match(/<script[^>]+src=["']([^"']+)["']/gi) || [];
+  for (let index = 0; index < scripts.length; index += 1) {
+    const src = (scripts[index].match(/src=["']([^"']+)["']/i) || [])[1] || "";
+    if (!/e1-player|player/i.test(src) || /hls|jquery/i.test(src)) continue;
+    const scriptUrl = absoluteUrl(src, embedUrl);
+    if (!scriptUrl) continue;
+    try {
+      const response = await context.axios.get(scriptUrl, {
+        headers: {
+          ...(context.commonHeaders || {}),
+          Referer: embedUrl,
+          Accept: "*/*",
+        },
+        timeout: timeoutMs,
+      });
+      const body = typeof response.data === "string" ? response.data : String(response.data || "");
+      // The published key/IV contain quotes and commas, so the closing quote is
+      // matched by backreference instead of an exclusive character class.
+      const match =
+        body.match(/SOURCE_ENC_KEY\s*=\s*(["'])([\s\S]*?)\1\s*,\s*SOURCE_ENC_IV\s*=\s*(["'])([\s\S]*?)\3/i) ||
+        body.match(
+          /SOURCE_ENC_KEY\s*=\s*(["'])([\s\S]*?)\1[\s\S]{0,200}?SOURCE_ENC_IV\s*=\s*(["'])([\s\S]*?)\3/i,
+        );
+      if (match) return { key: match[2], iv: match[4] };
+    } catch (_error) {
+      // Fall back to the published defaults.
+    }
+  }
+  return fallback;
+}
+
+function sourceFileUrls(value: any, baseUrl: string, output: string[]): void {
+  if (!value) return;
+  if (typeof value === "string") {
+    const url = absoluteUrl(value, baseUrl);
+    if (url && /\.(?:mp4|m3u8)(?:\?|$)/i.test(url) && output.indexOf(url) < 0) output.push(url);
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((entry) => sourceFileUrls(entry, baseUrl, output));
+    return;
+  }
+  if (typeof value === "object") {
+    ["file", "src", "url", "source", "videoUrl", "contentUrl"].forEach((key) => {
+      if (value[key] !== undefined) sourceFileUrls(value[key], baseUrl, output);
+    });
+  }
+}
+
+/**
+ * MegaPlay returns its sources AES-CBC encrypted. Resolve the player's own
+ * `getSources` call, decrypt the payload and return the plain HLS/MP4 file.
+ */
+async function resolveMegaPlaySources(
+  embedHtml: string,
+  embedUrl: string,
+  context: ProviderContext,
+  timeoutMs: number,
+): Promise<string[]> {
+  const playerId = megaPlayerId(embedHtml);
+  const baseUrl = megaBaseUrl(embedHtml, embedUrl);
+  if (!playerId || !baseUrl) return [];
+  let streamParam = "bcdn";
+  try {
+    streamParam = new URL(embedUrl).searchParams.get("s") || "bcdn";
+  } catch (_error) {
+    // Keep the default CDN selector.
+  }
+  const endpoint =
+    absoluteUrl("stream/getSources", baseUrl) +
+    "?id=" + encodeURIComponent(playerId) +
+    "&platform=OTHER&st=other&s=" + encodeURIComponent(streamParam);
+  const payload = await ajaxJson(endpoint, embedUrl, context, timeoutMs);
+  if (!payload) return [];
+
+  const output: string[] = [];
+  if (typeof payload.enc === "string" && payload.enc) {
+    const keys = await megaSourceKeys(embedHtml, embedUrl, context, timeoutMs);
+    try {
+      const decrypted = aes256CbcDecryptBase64Url(payload.enc, keys.key, keys.iv);
+      if (decrypted) sourceFileUrls(JSON.parse(decrypted), embedUrl, output);
+    } catch (_error) {
+      // A rotated key or malformed payload simply yields no verified source.
+    }
+  }
+  if (!output.length && payload.sources) sourceFileUrls(payload.sources, embedUrl, output);
+  return output;
 }
 
 async function ajaxJson(
@@ -105,8 +233,10 @@ async function resolveServers(
 
   const $servers = cheerio.load(serverFragment);
   const linkIds: string[] = [];
-  $servers("[data-ids]").each((_index: number, element: any) => {
-    const value = cleanText($servers(element).attr("data-ids"));
+  // Current markup uses `data-link-id`; older mirrors used `data-ids`.
+  $servers("[data-link-id], [data-ids]").each((_index: number, element: any) => {
+    const node = $servers(element);
+    const value = cleanText(node.attr("data-link-id") || node.attr("data-ids"));
     if (value && linkIds.indexOf(value) < 0) linkIds.push(value);
   });
 
@@ -133,7 +263,14 @@ async function resolveServers(
       } catch (_error) {
         embedHtml = "";
       }
-      collect(mediaUrlsFromHtml(embedHtml, target));
+      if (embedHtml) {
+        collect(mediaUrlsFromHtml(embedHtml, target));
+        // Hosts such as MegaPlay keep the real file behind an encrypted
+        // `getSources` call made by their own player.
+        if (/megaplay|vidtube|megaplay-player|getSources/i.test(target + " " + embedHtml)) {
+          collect(await resolveMegaPlaySources(embedHtml, target, context, timeoutMs));
+        }
+      }
     }
   }
   return mediaUrls;

@@ -140,6 +140,16 @@
     "description": "Hindi/Tamil/Telugu-dubbed anime (Next.js App Router). The listing routes (/latest, /popular, /movies, /genre/<slug>) and the anime detail page are server-rendered and scraped directly; search reads the site sitemap because the site's own /search page is client-rendered. Episode links come from the server-rendered detail page. Playback loads from a separate cloud host with no plain media URL, so no stream is offered and the source page opens through the Web action."
   },
   {
+    "display_name": "DesiDubAnime",
+    "value": "desidubanime",
+    "version": "1.0.0",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/desidubanime.svg",
+    "type": "anime",
+    "hasSettings": true,
+    "disabled": false,
+    "description": "Hindi/Tamil/Telugu-dubbed anime site (WordPress kiranime_pro theme). Catalogue, search, details and episode lists come from the site's own advanced-search and get_episodes endpoints; playback resolves the decoded embed servers, including the direct HLS master playlists. The site is behind a Cloudflare check, so the first visit asks for a one-time WebView verification and then reuses the clearance cookie."
+  },
+  {
     "display_name": "HentaiCinema",
     "value": "hentaicinema",
     "version": "1.0.0",
