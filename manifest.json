@@ -142,7 +142,7 @@
   {
     "display_name": "DesiDubAnime",
     "value": "desidubanime",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/desidubanime.svg",
     "type": "anime",
     "hasSettings": true,
