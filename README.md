@@ -80,6 +80,10 @@ tests/           offline unit tests
 manifest.json    provider registry (value + version match the build stamp)
 ```
 
+jsDelivr can serve cached `@main` assets after an update. When a logo changes,
+give it a new filename (for example, `foo-mark.svg`) and update the manifest
+so the app requests the new artwork.
+
 ## Manifest and the version stamp
 
 `manifest.json` is the source of truth for provider IDs and versions. The build
