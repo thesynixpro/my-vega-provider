@@ -3,7 +3,7 @@
  *
  * Two failure modes are rejected because they are what made logos invisible in
  * the Provider Manager:
- *   1. a relative path such as "assets/providers/x.svg" (not a resolvable URI),
+ *   1. a relative path such as "assets/logos/x.svg" (not a resolvable URI),
  *   2. a Google favicon URL pretending to be brand artwork.
  */
 const fs = require("node:fs");
@@ -11,11 +11,11 @@ const path = require("node:path");
 
 const root = path.join(__dirname, "..", "..");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
-const assetsDir = path.join(root, "assets", "providers");
+const assetsDir = path.join(root, "assets", "logos");
 const errors = [];
 const warnings = [];
 
-const CDN_PREFIX = "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/providers/";
+const CDN_PREFIX = "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/logos/";
 
 for (const entry of manifest) {
   const icon = String(entry.icon || "");
@@ -43,15 +43,15 @@ for (const entry of manifest) {
   }
   const file = path.join(assetsDir, localName);
   if (!fs.existsSync(file)) {
-    errors.push(`${entry.value}: icon points to ${localName} but assets/providers/${localName} does not exist`);
+    errors.push(`${entry.value}: icon points to ${localName} but assets/logos/${localName} does not exist`);
     continue;
   }
   const body = fs.readFileSync(file, "utf8");
   if (!/^<svg[\s>]/i.test(body.trim())) {
-    errors.push(`${entry.value}: assets/providers/${localName} is not an SVG document`);
+    errors.push(`${entry.value}: assets/logos/${localName} is not an SVG document`);
   }
   if (!/viewBox=/.test(body)) {
-    warnings.push(`${entry.value}: assets/providers/${localName} has no viewBox`);
+    warnings.push(`${entry.value}: assets/logos/${localName} has no viewBox`);
   }
 }
 

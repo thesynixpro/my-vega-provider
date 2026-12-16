@@ -88,7 +88,7 @@ badges. Nothing is inferred from the title.
 
 ## Providers removed in v3.0.1
 
-These four were deleted from `providers/`, `dist/`, `assets/providers/`,
+These four were deleted from `providers/`, `dist/`, `assets/logos/`,
 `manifest.json`, the docs and their tests:
 
 | Provider | ID | Why removed |

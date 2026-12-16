@@ -21,16 +21,16 @@ load the expanded list; a local edit does not update a GitHub-hosted source.
 | --- | --- |
 | **Five anime providers added** | HindiAnime (public JSON API), HindiDubAnime (WordPress `kiranime` scrape), AnimixStream (fully server-rendered scrape), AnimaHD (WordPress REST API) and Hindi Anime (server-rendered Next.js listings/details). Each ships a settings schema and a distinct SVG logo. |
 | **Two disabled stubs added** | HentaiCinema and The OG Pirate Bot are shipped `disabled` with a `note` because their adapters return no data (unimplemented placeholder / client-only SPA). Hindi Anime was drafted as a third stub but turned out to be server-rendered, so it now ships as a real adapter. |
-| **Four providers removed** | CineFreak (`cinefreak`), ToonStream (`toonstream`), AniList (`anilist`) and Anime-Planet (`animeplanet`) are deleted from `providers/`, `dist/`, `assets/providers/`, `manifest.json`, the docs and their tests. |
+| **Four providers removed** | CineFreak (`cinefreak`), ToonStream (`toonstream`), AniList (`anilist`) and Anime-Planet (`animeplanet`) are deleted from `providers/`, `dist/`, `assets/logos/`, `manifest.json`, the docs and their tests. |
 | **Non-playable "webview" stream type removed** | Several adapters used to return a `type: "webview"` stream entry. Vega hands every `getStream()` link to Media3/ExoPlayer, which fails on a non-media URL (`ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED`). Providers now return `[]` when a site exposes no plain media URL, which renders the app's normal "No Streams Available" state, and the source page stays reachable through the Info screen's **Web** action (`Info.webUrl`). |
 
 ### Earlier work carried in this release
 
 | Change | Detail |
 | --- | --- |
-| **All YouTube providers removed** | Muse Asia, Muse India, Ani-One Asia, Ani-One India, TMS Anime, GundamInfo and Toei Animation are deleted from `providers/`, `dist/`, `assets/providers/` and `manifest.json`. |
+| **All YouTube providers removed** | Muse Asia, Muse India, Ani-One Asia, Ani-One India, TMS Anime, GundamInfo and Toei Animation are deleted from `providers/`, `dist/`, `assets/logos/` and `manifest.json`. |
 | **Provider discovery fixed** | Every functional entry was previously `"disabled": true`, and the Provider Manager filters those out, so the list appeared empty. Working providers are now enabled. |
-| **Logos fixed** | Every `icon` is an absolute jsDelivr URL pointing at a real file in `assets/providers/`. |
+| **Logos fixed** | Every `icon` is an absolute jsDelivr URL pointing at a real file in `assets/logos/`. |
 | **Stale `dist/` fixed** | `dist/` is rebuilt from `providers/` by CI and validated in the same run. |
 | **CI added** | `.github/workflows/build.yml` runs install → typecheck → lint → manifest validation → build → dist validation → asset validation → tests → ZIP packaging, and publishes the release on a `main` push. |
 
@@ -74,7 +74,7 @@ providers/
   sitePlayback.ts shared stream helpers (build-time inlined)
 dist/
   <id>/*.js      build output consumed by the app
-assets/providers/*.svg   provider logos (absolute URLs in the manifest)
+assets/logos/*.svg   provider logos (absolute URLs in the manifest)
 .github/         CI workflow and validation scripts
 tests/           offline unit tests
 manifest.json    provider registry (value + version match the build stamp)
