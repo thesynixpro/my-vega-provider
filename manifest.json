@@ -150,6 +150,16 @@
     "description": "Hindi/Tamil/Telugu-dubbed anime site (WordPress kiranime_pro theme). Catalogue, search, details and episode lists come from the site's own advanced-search and get_episodes endpoints; playback resolves the decoded embed servers, including the direct HLS master playlists. The site is behind a Cloudflare check, so the first visit asks for a one-time WebView verification and then reuses the clearance cookie."
   },
   {
+    "display_name": "AnimeSalt",
+    "value": "animesalt",
+    "version": "1.0.0",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/logos/animesalt.svg",
+    "type": "anime",
+    "hasSettings": true,
+    "disabled": false,
+    "description": "AnimeSalt (animesalt.to) for subbed and dubbed anime. Listing, search, details and episode lists come from the site's own pages and AJAX routes; playback resolves the SUB/DUB server buttons through the MegaPlay player family to plain HLS playlists, with the site's subtitle tracks."
+  },
+  {
     "display_name": "HentaiCinema",
     "value": "hentaicinema",
     "version": "1.0.0",

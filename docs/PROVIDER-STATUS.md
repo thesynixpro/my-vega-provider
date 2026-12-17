@@ -31,6 +31,28 @@ Those gaps are listed under *Remaining limitations*.
 | AnimixStream (`animixstream`) | yes — catalog, posts, meta, episodes, stream, settings | CI | yes (real `a.card` markup) | yes (real `/search?q=`) | yes (real `.ep-grid`) | **no** — the player loads a third-party obfuscated bundle; only a plainly exposed MP4/HLS URL is returned, otherwise the empty state |
 | AnimaHD (`animahd`) | yes — catalog, posts, meta, episodes, stream, settings | CI | yes (WordPress REST API) | yes (REST `search` parameter) | yes (real `.app-ep-row-item` rows) | **no** — the post lists episodes; playback resolves through a third-party player this adapter does not decode |
 | Hindi Anime (`hindi-anime`) | yes — catalog, posts, meta, episodes, stream, settings | CI | yes (real server-rendered `/latest`, `/popular`, `/movies`, `/genre/<slug>`) | yes (reads the site `sitemap.xml`; the site's own `/search` is client-rendered) | yes (real `<a href="/watch/.../ep-S-N">` anchors on the detail page) | **no** — episode media loads from `cloud.hindi-anime.com` with no plain MP4/HLS URL in the served HTML |
+| AnimeSalt (`animesalt`) | yes — catalog, posts, meta, episodes, stream, settings | CI | yes (real `.flw-item` grid and `<li>` A-Z/upcoming rows) | yes (real `/filter?keyword=` page) | yes (real `/ajax/episode/list/<animeId>` fragment) | **yes** — the MegaPlay payload was decrypted live and the returned `master.m3u8` plus its variants answered 200 with the adapter's headers (1080p/720p/360p) |
+
+### AnimeSalt detail
+
+AnimeSalt serves its catalogue and detail pages as plain HTML but fills the
+player through its own AJAX routes:
+
+| Step | Request | What the adapter reads |
+| --- | --- | --- |
+| Detail | `GET /watch/<slug>` | `.block_area-detail` title, poster, synopsis, label/value meta rows, and `#wrapper[data-id]` (the site's movie id) |
+| Episodes | `GET /ajax/episode/list/<movieId>` | `.ep-item[data-number][data-id]`; the number is stable, the token is re-read on every play |
+| Servers | `GET /ajax/server/list?servers=<episodeToken>` | `.server-item[data-type=sub|dub]` → `Vidstream-2`, `HD-2`, `VidPlay` |
+| Embed | `GET /ajax/server?get=<serverId>` | `{ type: "iframe", link: "https://megaplay.buzz/stream/…" }` |
+| Player | `GET <embed>` then `GET <base>/stream/getSources?id=<playerId>` | `enc` payload, AES-256-CBC with the key/IV published in `e1-player.min.js` (defaults are the fallback) |
+| Media | `GET <file>` | HLS master; `RESOLUTION=` gives the quality, `tracks[]` become subtitles |
+
+`providers/megaplay.ts` holds the shared player family logic (MegaPlay,
+vidtube.site mirrors): player-id discovery, key/IV lookup, the pure-JS AES
+decryption, master-playlist quality and subtitle mapping. Streams carry
+`Referer`/`Origin` for the player origin because the CDN answers 403 without
+them. Episodes are addressed as `/watch/<slug>/ep-<n>`, so a stored link never
+depends on an expiring token.
 
 ### AniKoto detail
 
