@@ -32,6 +32,30 @@ Those gaps are listed under *Remaining limitations*.
 | AnimaHD (`animahd`) | yes — catalog, posts, meta, episodes, stream, settings | CI | yes (WordPress REST API) | yes (REST `search` parameter) | yes (real `.app-ep-row-item` rows) | **no** — the post lists episodes; playback resolves through a third-party player this adapter does not decode |
 | Hindi Anime (`hindi-anime`) | yes — catalog, posts, meta, episodes, stream, settings | CI | yes (real server-rendered `/latest`, `/popular`, `/movies`, `/genre/<slug>`) | yes (reads the site `sitemap.xml`; the site's own `/search` is client-rendered) | yes (real `<a href="/watch/.../ep-S-N">` anchors on the detail page) | **no** — episode media loads from `cloud.hindi-anime.com` with no plain MP4/HLS URL in the served HTML |
 | AnimeSalt (`animesalt`) | yes — catalog, posts, meta, episodes, stream, settings | CI | yes (real `.flw-item` grid and `<li>` A-Z/upcoming rows) | yes (real `/filter?keyword=` page) | yes (real `/ajax/episode/list/<animeId>` fragment) | **yes** — the MegaPlay payload was decrypted live and the returned `master.m3u8` plus its variants answered 200 with the adapter's headers (1080p/720p/360p) |
+| MetaPorn (`metaporn`) | yes — catalog, posts, meta, stream, settings | CI | yes (real `.cards-container .card` grid on `/new`, `/popular`, `/rating`, `/category/*`) | yes (real `/search?search_query[query]=` page) | n/a — every card is one video | **yes** — destination tubes were fetched live (bigbigtits, hardwhores, asianpornxl, porndr, faphouse-family, …) and their MP4 files answered 206 `video/mp4` with the adapter's headers |
+
+### MetaPorn detail
+
+MetaPorn is an aggregator: it hosts no video, every card points at its own
+`/out/?l=<base64>` redirect whose payload embeds the destination tube URL as
+plain text. The adapter decodes that locally (no request to the redirect) and
+then reads the destination page:
+
+| Step | Request | What the adapter reads |
+| --- | --- | --- |
+| Listing | `GET /new`, `/popular`, `/rating`, `/category/<slug>`, `/search?search_query[query]=` | `.cards-container .card` → `a.item-link[title]` + `href`, `img.item-image`, `.item-source`, `.item-score`, duration/quality badge |
+| Destination | `GET <decoded tube URL>` | `og:title` / `og:description` / `og:image`, the JSON-LD `VideoObject` (name, keywords, genre, duration, `contentUrl`) |
+| Playback | `GET <decoded tube URL>` | JSON-LD `contentUrl`, faphouse-family `data-el-hls-url` / `data-el-formats`, KVS `video_url` / `video_alt_url`, then a filtered generic scan; `/embed/` iframe fallback |
+
+Cloudflare: metaporn.com challenges Node's TLS fingerprint intermittently. The
+adapter retries a challenged request up to three times; only if the first-party
+site still refuses is the user offered a one-time WebView, whose clearance
+cookie is cached in `kvStore`. Destination tubes are never opened in a WebView.
+
+`/out/` decoding, quality detection (including CDN width-style names such as
+`640.mp4`) and the shared fetch path live in `providers/metaporn/common.ts`.
+The logo is a flat-fill drawing of the site's heart mark (`#f43f5e` on
+`#161618`).
 
 ### AnimeSalt detail
 

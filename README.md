@@ -8,8 +8,8 @@ injected `providerContext` (`axios`, `cheerio`, `kvStore`); no third-party
 packages, no Node built-ins, and no framework APIs beyond the interfaces in
 `providers/types.ts`.
 
-The manifest enables **14 implemented providers**. Vega hides entries with
-`disabled: true`, so the seven existing adult/tube adapters must also be enabled
+The manifest enables **16 implemented providers**. Vega hides entries with
+`disabled: true`, so the eight existing adult/tube adapters must also be enabled
 to appear in its provider list. Only the three unimplemented placeholders
 (Crunchyroll, HentaiCinema and The OG Pirate Bot) remain disabled. After this
 manifest is published to your provider source, refresh that source in Vega to
@@ -39,6 +39,7 @@ load the expanded list; a local edit does not update a GitHub-hosted source.
 | Provider | ID | Enabled | Kind | Playback |
 | --- | --- | --- | --- | --- |
 | AniKoto | `anikoto` | yes | anime streaming site | direct MP4/HLS via the site's own signed server chain |
+| MetaPorn | `metaporn` | yes | tube aggregator (57 source tubes) | direct MP4/HLS read from the destination tube; JSON-LD, faphouse-style data attributes, KVS flashvars and embed fallback |
 | AnimeSalt | `animesalt` | yes | sub/dub anime streaming site | direct HLS (1080p/720p/360p) via the site's SUB/DUB servers and the MegaPlay player, with subtitle tracks |
 | HindiAnime | `hindianime` | yes | Hindi-dubbed anime catalogue | none — metadata only; source page via the Web action |
 | HindiDubAnime | `hindidubanime` | yes | Hindi-dubbed anime | none — episode player payload is obfuscated; source page via the Web action |

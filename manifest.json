@@ -160,6 +160,16 @@
     "description": "AnimeSalt (animesalt.to) for subbed and dubbed anime. Listing, search, details and episode lists come from the site's own pages and AJAX routes; playback resolves the SUB/DUB server buttons through the MegaPlay player family to plain HLS playlists, with the site's subtitle tracks."
   },
   {
+    "display_name": "MetaPorn",
+    "value": "metaporn",
+    "version": "1.0.0",
+    "icon": "https://cdn.jsdelivr.net/gh/thesynixpro/my-vega-provider@main/assets/logos/metaporn.svg",
+    "type": "global",
+    "hasSettings": true,
+    "disabled": false,
+    "description": "MetaPorn (metaporn.com), a tube aggregator. Catalogue, search and categories are scraped from its own listing pages; each card links through the site's /out/?l= redirect to the source tube, where metadata and the plain MP4/HLS file are read. Cloudflare challenges are retried and, only if the first-party site still refuses, offered to the user once in a WebView."
+  },
+  {
     "display_name": "HentaiCinema",
     "value": "hentaicinema",
     "version": "1.0.0",
